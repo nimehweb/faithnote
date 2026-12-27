@@ -23,8 +23,19 @@ describe('health and routing', () => {
     expect(body.ok).toBe(true)
     expect(body.models.whisper).toBe('@cf/openai/whisper-large-v3-turbo')
     expect(body.models.llm).toBe('@cf/zai-org/glm-4.7-flash')
+    expect(body.models.llm_ask).toBe('@cf/zai-org/glm-4.7-flash')
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(res.headers.get('x-request-id')).toBeTruthy()
+  })
+
+  it('reports the dedicated ask model when LLM_MODEL_ASK is configured', async () => {
+    const res = await app.request(
+      '/v1/health',
+      {},
+      makeEnv({ LLM_MODEL_ASK: '@cf/deepseek-ai/deepseek-v4.1-flash-1214' }),
+    )
+    const body = (await res.json()) as any
+    expect(body.models.llm_ask).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1214')
   })
 
   it('returns 404 JSON for unknown endpoints', async () => {

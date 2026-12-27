@@ -12,7 +12,14 @@ export interface Env {
   /** Comma-separated browser origins allowed to call this Worker. */
   ALLOWED_ORIGINS: string
   WHISPER_MODEL: string
+  /** Text model for the high-frequency /v1/suggest calls (cheap, short JSON). */
   LLM_MODEL: string
+  /** Optional stronger model for /v1/ask (Faith AI). Falls back to LLM_MODEL. */
+  LLM_MODEL_ASK?: string
+  /** Reasoning effort for LLM_MODEL: none | low | high | max. Omit to use the model default. */
+  LLM_REASONING_EFFORT?: string
+  /** Reasoning effort for LLM_MODEL_ASK: none | low | high | max. */
+  LLM_ASK_REASONING_EFFORT?: string
   DEFAULT_TRANSLATION?: string
   /** Per-IP request limit per window (all AI endpoints). 0 disables. */
   IP_RATE_LIMIT?: string

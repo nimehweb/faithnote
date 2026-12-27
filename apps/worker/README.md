@@ -29,14 +29,25 @@ Errors are JSON `{ error, message, ...extra }`:
 
 ### Models
 
-| Role | Model | Notes |
-| --- | --- | --- |
-| Speech | `@cf/openai/whisper-large-v3-turbo` | Base64 `audio` input, optional `language`, `initial_prompt`. ~46.63 neurons / audio minute; $0.000513 / min. |
-| Text | `@cf/zai-org/glm-4.7-flash` | 131k context, $0.0605 / M input tokens, $0.40 / M output tokens. Chosen because `@cf/qwen/qwen3-30b-a3b-fp8` is no longer available and it is ~5× cheaper than `llama-3.3-70b-instruct-fp8-fast`. |
+| Role | Var | Model | Notes |
+| --- | --- | --- | --- |
+| Speech | `WHISPER_MODEL` | `@cf/openai/whisper-large-v3-turbo` | Base64 `audio` input, optional `language`, `initial_prompt`. ~46.63 neurons / audio minute; $0.000513 / min. |
+| Suggestions (`/v1/suggest`) | `LLM_MODEL` | `@cf/zai-org/glm-4.7-flash` | 131k context, $0.0605 / M input, $0.40 / M output. Cheap and fast for high-frequency short JSON calls during a sermon. |
+| Faith AI (`/v1/ask`) | `LLM_MODEL_ASK` | `@cf/deepseek-ai/deepseek-v4.1-flash-1214` | 1M context, vision, JSON schema + function calling, zero data retention. $0.30 / M input, $1.20 / M output, $0.006 / M cached input. Stronger reasoning for study answers. Falls back to `LLM_MODEL` if unset. |
 
-Switch models with the `LLM_MODEL` / `WHISPER_MODEL` vars in `wrangler.jsonc` — no code
-change. JSON output is requested in the prompt and validated with zod (one automatic repair
-retry on invalid JSON).
+**Reasoning effort:** both models are reasoning-capable and default to heavy thinking.
+`LLM_REASONING_EFFORT` (default `none`) and `LLM_ASK_REASONING_EFFORT` (default `low`)
+pin `reasoning_effort` (`none` | `low` | `high` | `max`) so short JSON replies stay fast
+and cheap. Omit a var to use the model default.
+
+**Cost / free tier:** the Workers AI free allowance is 10,000 neurons/day for the whole
+account. `glm-4.7-flash` costs roughly a quarter of `deepseek-v4.1-flash-1214` per call, so
+the split keeps high-volume suggestions cheap while Faith AI gets the better model. To use
+DeepSeek for everything, set `LLM_MODEL` to `@cf/deepseek-ai/deepseek-v4.1-flash-1214` as
+well (and lower the `suggest` limit in `ai_quota_limits` if needed).
+
+Switch models with the vars in `wrangler.jsonc` — no code change. JSON output is requested
+in the prompt and validated with zod (one automatic repair retry on invalid JSON).
 
 ### Security model
 
@@ -64,7 +75,7 @@ retry on invalid JSON).
 ```bash
 cd apps/worker
 npm install
-npm test              # 44 unit tests, mocked AI + Supabase
+npm test              # 48 unit tests, mocked AI + Supabase
 npx wrangler dev      # local Worker (AI binding works on the real account once logged in)
 ```
 
@@ -118,6 +129,6 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 ## Not yet verified
 
 The Worker has been tested end-to-end with mocked Workers AI and Supabase responses
-(`npm test`). Real-model calls (Whisper accuracy on Nigerian-accented English, LLM
-suggestion quality, actual neuron usage) need a Cloudflare account and are the first
-thing to run after `wrangler deploy`.
+(`npm test`, 48 tests). Real-model calls (Whisper accuracy on Nigerian-accented English,
+suggestion quality, DeepSeek vs GLM quality/cost on the eval set, actual neuron usage)
+need a Cloudflare account and are the first thing to run after `wrangler deploy`.

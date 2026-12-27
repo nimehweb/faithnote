@@ -122,7 +122,11 @@ app.get('/v1/health', (c) =>
   c.json({
     ok: true,
     service: 'faithnote-ai',
-    models: { whisper: c.env.WHISPER_MODEL, llm: c.env.LLM_MODEL },
+    models: {
+      whisper: c.env.WHISPER_MODEL,
+      llm: c.env.LLM_MODEL,
+      llm_ask: c.env.LLM_MODEL_ASK || c.env.LLM_MODEL,
+    },
     time: new Date().toISOString(),
   }),
 )
@@ -239,6 +243,8 @@ app.post('/v1/suggest', async (c) => {
     system: SUGGEST_SYSTEM,
     user: buildSuggestUser({ transcript: body.transcript, context: body.context, existing: body.existing }),
     schema: SuggestOutputSchema,
+    model: c.env.LLM_MODEL,
+    reasoningEffort: c.env.LLM_REASONING_EFFORT,
     maxTokens: 900,
   })
 
@@ -308,11 +314,12 @@ app.post('/v1/ask', async (c) => {
     scriptureBlock = `${passage.ref} (${translation}):\n${passage.text}`
   }
 
+  const askModel = c.env.LLM_MODEL_ASK || c.env.LLM_MODEL
   const quota = await enforceQuota(c, {
     userId: user.id,
     feature: 'ask',
     units: 1,
-    model: c.env.LLM_MODEL,
+    model: askModel,
   })
 
   const run = await runJson(c.env, {
@@ -325,6 +332,8 @@ app.post('/v1/ask', async (c) => {
       context: body.context,
     }),
     schema: AskOutputSchema,
+    model: askModel,
+    reasoningEffort: c.env.LLM_ASK_REASONING_EFFORT,
     maxTokens: 1400,
   })
 

@@ -14,18 +14,31 @@ export interface LlmResult {
 }
 
 /** Run a Workers AI text model and normalise the response shape. */
+const REASONING_EFFORTS = ['none', 'low', 'high', 'max']
+
+export function normalizeReasoningEffort(value: string | undefined): string | undefined {
+  const v = (value ?? '').trim().toLowerCase()
+  return REASONING_EFFORTS.includes(v) ? v : undefined
+}
+
 export async function runLlm(
   env: Env,
   messages: LlmMessage[],
-  opts: { maxTokens?: number; temperature?: number } = {},
+  opts: { model?: string; maxTokens?: number; temperature?: number; reasoningEffort?: string } = {},
 ): Promise<LlmResult> {
+  const input: Record<string, unknown> = {
+    messages,
+    temperature: opts.temperature ?? 0.2,
+    max_tokens: opts.maxTokens ?? 900,
+  }
+  // Reasoning models (deepseek-v4.1-flash, glm-4.7-flash) default to heavy thinking;
+  // short JSON tasks are faster and much cheaper with the effort pinned.
+  const effort = normalizeReasoningEffort(opts.reasoningEffort)
+  if (effort) input.reasoning_effort = effort
+
   let raw: unknown
   try {
-    raw = await env.AI.run(env.LLM_MODEL, {
-      messages,
-      temperature: opts.temperature ?? 0.2,
-      max_tokens: opts.maxTokens ?? 900,
-    })
+    raw = await env.AI.run(opts.model || env.LLM_MODEL, input)
   } catch {
     throw new HttpError(502, 'ai_error', 'The AI service is unavailable right now. Please try again shortly.')
   }
@@ -82,7 +95,15 @@ export interface JsonRunResult<T> {
  */
 export async function runJson<T>(
   env: Env,
-  args: { system: string; user: string; schema: ZodType<T>; maxTokens?: number; retries?: number },
+  args: {
+    system: string
+    user: string
+    schema: ZodType<T>
+    model?: string
+    reasoningEffort?: string
+    maxTokens?: number
+    retries?: number
+  },
 ): Promise<JsonRunResult<T>> {
   const messages: LlmMessage[] = [
     { role: 'system', content: args.system },
@@ -94,7 +115,11 @@ export async function runJson<T>(
   let lastError = ''
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const res = await runLlm(env, messages, { maxTokens: args.maxTokens })
+    const res = await runLlm(env, messages, {
+      model: args.model,
+      maxTokens: args.maxTokens,
+      reasoningEffort: args.reasoningEffort,
+    })
     totalIn += res.inputTokens
     totalOut += res.outputTokens
     try {

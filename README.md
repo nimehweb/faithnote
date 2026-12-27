@@ -14,9 +14,9 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
   `supabase/seed/seed-bible.mjs`.
 - **AI Worker (Phase 4):** `apps/worker` — Cloudflare Worker (Hono) fronting Workers AI:
   `/v1/transcribe` (Whisper large-v3-turbo), `/v1/suggest` (note suggestions, Scripture
-  refs verified), `/v1/ask` (Faith AI, grounded in `bible_verses`), `/v1/usage`. Supabase
-  JWT auth via JWKS, CORS allow-list, per-user daily quotas + hashed-IP rate limits
-  (migration 0006). 44 unit tests pass; deployment needs a Cloudflare account
+  refs verified),  `/v1/ask` (Faith AI on DeepSeek V4.1 Flash, grounded in `bible_verses`), `/v1/usage`.
+  Supabase JWT auth via JWKS, CORS allow-list, per-user daily quotas + hashed-IP rate
+  limits (migration 0006). 48 unit tests pass; deployment needs a Cloudflare account
   (`npx wrangler login`). See `apps/worker/README.md`.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.

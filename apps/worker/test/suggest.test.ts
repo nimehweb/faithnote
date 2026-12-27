@@ -87,13 +87,24 @@ describe('POST /v1/suggest', () => {
     expect(rpc?.body).toMatchObject({ p_user_id: USER_ID, p_feature: 'suggest', p_units: 1 })
 
     // The transcript went to the model, never to Supabase.
-    const [model, input] = ai.run.mock.calls[0] as [string, { messages: { role: string; content: string }[] }]
+    const [model, input] = ai.run.mock.calls[0] as [string, { messages: { role: string; content: string }[]; reasoning_effort?: string }]
     expect(model).toBe('@cf/zai-org/glm-4.7-flash')
     expect(input.messages[0].role).toBe('system')
     expect(input.messages[0].content).not.toContain(TRANSCRIPT)
     expect(input.messages[1].content).toContain(TRANSCRIPT)
+    expect(input.reasoning_effort).toBeUndefined()
     const rpcBodies = JSON.stringify(supa.calls.map((c) => c.body))
     expect(rpcBodies).not.toContain('Pay attention to the Word')
+  })
+
+  it('pins reasoning effort on the suggestion model when LLM_REASONING_EFFORT is set', async () => {
+    const ai = aiRunMock(() => ({ response: VALID_SUGGEST }))
+    const env = makeEnv({ AI: ai, SUPABASE_JWKS: jwks, LLM_REASONING_EFFORT: 'none' })
+    const res = await postSuggest(env, { transcript: TRANSCRIPT })
+    expect(res.status).toBe(200)
+    const [model, input] = ai.run.mock.calls[0] as [string, Record<string, unknown>]
+    expect(model).toBe('@cf/zai-org/glm-4.7-flash')
+    expect(input.reasoning_effort).toBe('none')
   })
 
   it('marks an unknown scripture reference as unverified and withholds text', async () => {
