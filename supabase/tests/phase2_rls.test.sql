@@ -474,6 +474,7 @@ select throws_ok(
      values ('sermon-audio', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/evil.webm') $$,
   '42501', null, 'storage: A cannot upload into B''s sermon-audio folder'
 );
+select set_config('storage.allow_delete_query', 'true', true);
 select is_empty(
   $$ delete from storage.objects
      where bucket_id = 'attachments'
@@ -481,6 +482,7 @@ select is_empty(
      returning id $$,
   'storage: A cannot delete B''s attachment'
 );
+select set_config('storage.allow_delete_query', 'false', true);
 
 -- ---------------------------------------------------------------------------
 -- 7. delete_my_account() as A

@@ -5,8 +5,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
  * every table is protected by row-level security and the service-role key is never shipped.
  * Override with VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY for another project.
  */
-export const DEFAULT_SUPABASE_URL = 'https://wtaxlzrjnjyqklynefjg.supabase.co'
-export const DEFAULT_SUPABASE_KEY = 'sb_publishable_hmK1fyL3Zf8Kgx32l65Hbw_wDFiBfY_'
+export const DEFAULT_SUPABASE_URL = 'https://iqktavpbqrvfunciqqbb.supabase.co'
+export const DEFAULT_SUPABASE_KEY = 'sb_publishable_5mtmvFmt0Ige2pTmE94SgQ_yNcSxbfk'
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}
 

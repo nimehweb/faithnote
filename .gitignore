@@ -27,3 +27,7 @@ Thumbs.db
 # local review captures and Supabase CLI temp
 .impeccable/review/
 supabase/.temp/
+
+# local secrets (never commit)
+.secrets/
+.env.local

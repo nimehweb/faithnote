@@ -1,15 +1,28 @@
 # Supabase — Phase 2 schema, RLS, storage
 
-This folder holds the database changes for the Faith Note redesign. Nothing here has been
-applied to the hosted project from this workspace (no Supabase CLI login, Docker or
-database password was available). Apply and verify it from a machine with Supabase access.
+This folder holds the database changes for the Faith Note redesign.
+
+**Status (2026-12-27): applied and verified on the new dev project `iqktavpbqrvfunciqqbb`
+(https://iqktavpbqrvfunciqqbb.supabase.co, region eu-west-2, owner: nimehweb's Org).**
+Migrations `0001_phase2.sql`, `0002_delete_account_storage_guard.sql` and
+`0003_delete_account_revoke_anon.sql` are pushed (tracked in
+`supabase_migrations.schema_migrations`), and the pgTAP suite passes **88/88** against the
+hosted database. The database password is kept locally in
+`../.secrets/supabase-db-password.txt` (git-ignored).
+
+The friend's original project `wtaxlzrjnjyqklynefjg` still holds the legacy production
+data and has **not** been migrated — the Phase 2 SQL is idempotent and can be applied there
+later (see "Apply" below) when its data is ready to move.
 
 | File | Purpose |
 |---|---|
 | `migrations/0001_phase2.sql` | Idempotent, additive migration: sync tables and columns, triggers, RLS, table grants, storage buckets/policies, `delete_my_account()`. |
+| `migrations/0002_delete_account_storage_guard.sql` | Sets `storage.allow_delete_query` inside `delete_my_account()` so Supabase's `protect_delete` trigger permits removing the caller's own storage rows. |
+| `migrations/0003_delete_account_revoke_anon.sql` | Revokes the default anon EXECUTE grant on `delete_my_account()` (and the trigger function) so anonymous calls are refused with 42501. |
 | `tests/phase2_rls.test.sql` | pgTAP suite: schema, owner-only RLS for every table, contact/referral rules, public Bible read, storage isolation, account deletion. Runs in a rolled-back transaction. |
 
-Project ref: `wtaxlzrjnjyqklynefjg` (`https://wtaxlzrjnjyqklynefjg.supabase.co`).
+Dev project ref: `iqktavpbqrvfunciqqbb` (`https://iqktavpbqrvfunciqqbb.supabase.co`).
+Legacy project (friend's, original data): `wtaxlzrjnjyqklynefjg`.
 
 ## 1. Before you apply
 
@@ -42,10 +55,14 @@ Project ref: `wtaxlzrjnjyqklynefjg` (`https://wtaxlzrjnjyqklynefjg.supabase.co`)
 ## 2. Apply
 
 ```bash
-# 1. Hosted project (applies migrations/0001_phase2.sql)
+# 1. Hosted project (applies every migration in migrations/)
+#    On networks without IPv6, use the Supabase pooler URL (aws-1-eu-west-2.pooler.supabase.com)
+#    with the user postgres.<project-ref> and the database password.
 supabase login
-supabase link --project-ref wtaxlzrjnjyqklynefjg
+supabase link --project-ref iqktavpbqrvfunciqqbb
 supabase db push
+# or, without linking:
+supabase db push --remote="postgresql://postgres.<ref>:<db-password>@aws-1-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=require" --include-all --yes
 
 # 2. pgTAP suite against a LOCAL Supabase stack (needs Docker; hosted projects are never
 #    touched by `supabase test db`)
@@ -102,6 +119,24 @@ Also check by hand once in the app (staging):
 3. Delete a note on one device, sync the other: it disappears there too.
 4. Delete a test account from Settings → account deletion: the auth user, all rows and the
    storage objects under `<uid>/` are gone; another test account is untouched.
+
+## 3b. Verification results (2026-12-27, dev project `iqktavpbqrvfunciqqbb`)
+
+- `supabase db push` applied 0001, 0002 and 0003 (tracked in `supabase_migrations.schema_migrations`).
+- pgTAP suite: **88/88 tests pass** against the hosted database (run over the pooler connection
+  inside a rolled-back transaction). Two fixes were needed and are in migrations 0002/0003:
+  `storage.allow_delete_query` inside `delete_my_account()` and revoking the default anon
+  EXECUTE grant.
+- End-to-end API checks: two confirmed test users signed in through GoTrue; user A inserted a
+  note via PostgREST (201, server `updated_at` stamped); user B saw 0 of A's rows (list and
+  direct id query); B's spoofed insert was rejected (42501); anon reads were denied (401);
+  `rpc/delete_my_account` returned 204 and removed A's auth user, rows and storage metadata
+  while B's data stayed intact.
+- Browser check: injected a real session into the app, created a note in the UI → row appeared
+  in Postgres; a note inserted directly in Postgres appeared in the app after "Sync now".
+- Dev auth config: `mailer_autoconfirm=true`, `password_min_length=8`,
+  `site_url=http://127.0.0.1:5173`, redirect allow-list for localhost/127.0.0.1:5173. Turn
+  confirmation back on before production.
 
 ## 4. What is created
 

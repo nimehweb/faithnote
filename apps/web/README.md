@@ -84,9 +84,9 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   WEB Psalms 23 / John 3); other chapters come from bible-api.com when online, not yet from
   our own `bible_verses` table.
 - Reading plans are seeded (Romans in 16 days, Faith 7 days); plan creation is Phase 3.
-- Server SQL, RLS and pgTAP tests live in `../../supabase` and still need to be applied and
-  run against the hosted project by someone with Supabase access — see
-  `../../supabase/README.md`.
+- Server SQL, RLS and pgTAP tests live in `../../supabase`; migrations 0001–0003 are
+  applied to the dev project `iqktavpbqrvfunciqqbb` and the pgTAP suite passes 88/88.
+  See `../../supabase/README.md`.
 
 ## Structure
 

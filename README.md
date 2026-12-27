@@ -2,10 +2,25 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
+## Repository and environments (Phase 2)
+
+- **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
+- **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
+  https://iqktavpbqrvfunciqqbb.supabase.co. Migrations 0001–0003 applied; pgTAP RLS suite
+  passes 88/88; end-to-end sign-in, RLS isolation and `delete_my_account` verified against
+  the hosted API.
+- **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
+  production data; not migrated yet.
+- **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`
+  (git-ignored, never commit). The browser only ever receives the publishable key.
+- **Deploy:** Netlify can build from `apps/web` (`npm run build`, publish `dist`); env vars
+  `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are optional because the dev
+  project's public URL and publishable key are the built-in defaults.
+
 | Path | What it is |
 |---|---|
 | `apps/web/` | **New React 19 + TypeScript + Vite front-end** (Phase 1 shell + Phase 2 data layer: Dexie, legacy migration, local-first sync, auth, notes parity). Run `npm run dev` inside it. |
-| `supabase/` | Phase 2 SQL migration (sync tables, triggers, RLS, storage, `delete_my_account`), pgTAP RLS tests and apply/verify steps. See `supabase/README.md`. |
+| `supabase/` | Phase 2 SQL migrations (sync tables, triggers, RLS, storage, `delete_my_account`), pgTAP RLS tests and apply/verify steps. See `supabase/README.md`. |
 | `PRODUCT.md` | Product truth captured for design work (impeccable init schema). |
 | `DESIGN.md` | Navy-and-gold design system: tokens, type, layout, components, known gaps. |
 | `baseline/` | The zip your friend sent, extracted untouched (index.html v13, sw.js, manifest, `_headers`, icons). Reference only — do not edit. |
