@@ -245,6 +245,7 @@ app.post('/v1/suggest', async (c) => {
     schema: SuggestOutputSchema,
     model: c.env.LLM_MODEL,
     reasoningEffort: c.env.LLM_REASONING_EFFORT,
+    thinking: c.env.LLM_THINKING === 'off' ? 'off' : undefined,
     maxTokens: 900,
   })
 
@@ -334,6 +335,7 @@ app.post('/v1/ask', async (c) => {
     schema: AskOutputSchema,
     model: askModel,
     reasoningEffort: c.env.LLM_ASK_REASONING_EFFORT,
+    thinking: c.env.LLM_ASK_THINKING === 'off' ? 'off' : undefined,
     maxTokens: 1400,
   })
 

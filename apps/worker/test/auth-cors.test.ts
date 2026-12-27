@@ -32,10 +32,10 @@ describe('health and routing', () => {
     const res = await app.request(
       '/v1/health',
       {},
-      makeEnv({ LLM_MODEL_ASK: '@cf/deepseek-ai/deepseek-v4.1-flash-1214' }),
+      makeEnv({ LLM_MODEL_ASK: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }),
     )
     const body = (await res.json()) as any
-    expect(body.models.llm_ask).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1214')
+    expect(body.models.llm_ask).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast')
   })
 
   it('returns 404 JSON for unknown endpoints', async () => {

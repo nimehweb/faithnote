@@ -95,22 +95,37 @@ describe('POST /v1/ask', () => {
     expect(rpc?.body).toMatchObject({ p_user_id: USER_ID, p_feature: 'ask', p_units: 1 })
   })
 
-  it('uses LLM_MODEL_ASK (deepseek-v4.1-flash-1214) with its own reasoning effort when configured', async () => {
+  it('uses LLM_MODEL_ASK with its own reasoning/thinking options when configured', async () => {
     const ai = aiRunMock(() => ({ response: JSON.stringify({ answer: 'ok', scriptures: [] }) }))
     const env = makeEnv({
       AI: ai,
       SUPABASE_JWKS: jwks,
       LLM_MODEL: '@cf/zai-org/glm-4.7-flash',
-      LLM_MODEL_ASK: '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
+      LLM_MODEL_ASK: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
       LLM_ASK_REASONING_EFFORT: 'low',
+      LLM_ASK_THINKING: 'off',
     })
     const res = await postAsk(env, { mode: 'explain', input: 'Explain this', ref: 'Proverbs 4:20-22' })
     expect(res.status).toBe(200)
     const [model, input] = ai.run.mock.calls[0] as [string, Record<string, unknown>]
-    expect(model).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1214')
+    expect(model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast')
     expect(input.reasoning_effort).toBe('low')
+    expect(input.chat_template_kwargs).toEqual({ enable_thinking: false })
     const rpc = supa.calls.find((c) => c.url.pathname.endsWith('consume_ai_quota'))
-    expect((rpc?.body as { p_model: string }).p_model).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1214')
+    expect((rpc?.body as { p_model: string }).p_model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast')
+  })
+
+  it('reads content from the REST-style { result: { choices } } wrapper', async () => {
+    const ai = aiRunMock(() => ({
+      result: {
+        choices: [{ message: { role: 'assistant', content: JSON.stringify({ answer: 'Wrapped answer.', scriptures: [] }) } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5, neurons: 1.2 },
+      },
+    }))
+    const env = makeEnv({ AI: ai, SUPABASE_JWKS: jwks })
+    const res = await postAsk(env, { mode: 'explain', input: 'Explain this' })
+    expect(res.status).toBe(200)
+    expect((await res.json() as any).answer).toBe('Wrapped answer.')
   })
 
   it('ignores an invalid reasoning effort value', async () => {

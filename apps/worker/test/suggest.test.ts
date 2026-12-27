@@ -97,14 +97,18 @@ describe('POST /v1/suggest', () => {
     expect(rpcBodies).not.toContain('Pay attention to the Word')
   })
 
-  it('pins reasoning effort on the suggestion model when LLM_REASONING_EFFORT is set', async () => {
-    const ai = aiRunMock(() => ({ response: VALID_SUGGEST }))
-    const env = makeEnv({ AI: ai, SUPABASE_JWKS: jwks, LLM_REASONING_EFFORT: 'none' })
+  it('disables thinking on GLM when LLM_THINKING=off and parses the OpenAI-style choices shape', async () => {
+    const ai = aiRunMock(() => ({
+      choices: [{ message: { role: 'assistant', content: VALID_SUGGEST } }],
+      usage: { prompt_tokens: 300, completion_tokens: 250, neurons: 13.3 },
+    }))
+    const env = makeEnv({ AI: ai, SUPABASE_JWKS: jwks, LLM_THINKING: 'off' })
     const res = await postSuggest(env, { transcript: TRANSCRIPT })
     expect(res.status).toBe(200)
     const [model, input] = ai.run.mock.calls[0] as [string, Record<string, unknown>]
     expect(model).toBe('@cf/zai-org/glm-4.7-flash')
-    expect(input.reasoning_effort).toBe('none')
+    expect(input.chat_template_kwargs).toEqual({ enable_thinking: false })
+    expect((await res.json() as any).suggestions).toHaveLength(3)
   })
 
   it('marks an unknown scripture reference as unverified and withholds text', async () => {

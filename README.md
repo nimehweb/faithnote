@@ -12,12 +12,14 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
 - **Bible data (Phase 3):** `bible_translations` + `bible_verses` seeded with KJV, WEB,
   BSB, ASV, YLT (~155,500 verses, 1,189 chapters each, public domain) via
   `supabase/seed/seed-bible.mjs`.
-- **AI Worker (Phase 4):** `apps/worker` — Cloudflare Worker (Hono) fronting Workers AI:
-  `/v1/transcribe` (Whisper large-v3-turbo), `/v1/suggest` (note suggestions, Scripture
-  refs verified),  `/v1/ask` (Faith AI on DeepSeek V4.1 Flash, grounded in `bible_verses`), `/v1/usage`.
-  Supabase JWT auth via JWKS, CORS allow-list, per-user daily quotas + hashed-IP rate
-  limits (migration 0006). 48 unit tests pass; deployment needs a Cloudflare account
-  (`npx wrangler login`). See `apps/worker/README.md`.
+- **AI Worker (Phase 4):** `apps/worker` — Cloudflare Worker (Hono) fronting Workers AI,
+  **deployed at https://faithnote-ai.nimehweb.workers.dev** (Free plan):
+  `/v1/transcribe` (Whisper large-v3-turbo), `/v1/suggest` (glm-4.7-flash with thinking
+  off; Scripture refs verified), `/v1/ask` (Faith AI on llama-3.3-70b-instruct-fp8-fast,
+  grounded in `bible_verses`), `/v1/usage`. Supabase JWT auth via JWKS, CORS allow-list,
+  per-user daily quotas + hashed-IP rate limits (migration 0006). 49 unit tests pass and
+  live smoke tests passed (Whisper transcript, verified suggestions, Faith AI answer).
+  DeepSeek V4.1 Flash is catalogue-only on the Free plan. See `apps/worker/README.md`.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`

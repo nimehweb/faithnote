@@ -11,6 +11,7 @@ export interface LlmResult {
   text: string
   inputTokens: number
   outputTokens: number
+  neurons: number
 }
 
 /** Run a Workers AI text model and normalise the response shape. */
@@ -24,17 +25,24 @@ export function normalizeReasoningEffort(value: string | undefined): string | un
 export async function runLlm(
   env: Env,
   messages: LlmMessage[],
-  opts: { model?: string; maxTokens?: number; temperature?: number; reasoningEffort?: string } = {},
+  opts: {
+    model?: string
+    maxTokens?: number
+    temperature?: number
+    reasoningEffort?: string
+    thinking?: 'off'
+  } = {},
 ): Promise<LlmResult> {
   const input: Record<string, unknown> = {
     messages,
     temperature: opts.temperature ?? 0.2,
     max_tokens: opts.maxTokens ?? 900,
   }
-  // Reasoning models (deepseek-v4.1-flash, glm-4.7-flash) default to heavy thinking;
-  // short JSON tasks are faster and much cheaper with the effort pinned.
+  // Reasoning models (glm-4.7-flash, deepseek-v4.1-flash, gpt-oss) default to heavy
+  // thinking; short JSON tasks are faster and much cheaper with it turned off.
   const effort = normalizeReasoningEffort(opts.reasoningEffort)
   if (effort) input.reasoning_effort = effort
+  if (opts.thinking === 'off') input.chat_template_kwargs = { enable_thinking: false }
 
   let raw: unknown
   try {
@@ -43,18 +51,25 @@ export async function runLlm(
     throw new HttpError(502, 'ai_error', 'The AI service is unavailable right now. Please try again shortly.')
   }
   const obj = (raw ?? {}) as Record<string, unknown>
+  // Workers AI responses vary by model and entry point: `{ response }` (older models,
+  // binding), `{ choices: [...] }` (OpenAI-style), or `{ result: { ... } }` (REST wrapper).
+  const root = (obj.result && typeof obj.result === 'object' && !Array.isArray(obj.result)
+    ? obj.result
+    : obj) as Record<string, unknown>
   let text = ''
-  if (typeof obj.response === 'string') text = obj.response
-  else if (obj.response && typeof obj.response === 'object') text = JSON.stringify(obj.response)
-  else if (Array.isArray(obj.choices)) {
-    const first = obj.choices[0] as { message?: { content?: unknown } } | undefined
+  if (typeof root.response === 'string') text = root.response
+  else if (root.response && typeof root.response === 'object') text = JSON.stringify(root.response)
+  else if (Array.isArray(root.choices)) {
+    const first = root.choices[0] as { message?: { content?: unknown }; text?: unknown } | undefined
     if (first?.message && typeof first.message.content === 'string') text = first.message.content
-  } else if (typeof obj.result === 'string') text = obj.result
-  const usage = (obj.usage ?? {}) as Record<string, unknown>
+    else if (typeof first?.text === 'string') text = first.text
+  } else if (typeof root.result === 'string') text = root.result
+  const usage = ((root.usage ?? obj.usage ?? {}) as Record<string, unknown>)
   return {
     text,
     inputTokens: Number(usage.prompt_tokens ?? usage.input_tokens ?? 0) || 0,
     outputTokens: Number(usage.completion_tokens ?? usage.output_tokens ?? 0) || 0,
+    neurons: Number(usage.neurons ?? 0) || 0,
   }
 }
 
@@ -85,6 +100,7 @@ export interface JsonRunResult<T> {
   data: T
   inputTokens: number
   outputTokens: number
+  neurons: number
   attempts: number
 }
 
@@ -101,6 +117,7 @@ export async function runJson<T>(
     schema: ZodType<T>
     model?: string
     reasoningEffort?: string
+    thinking?: 'off'
     maxTokens?: number
     retries?: number
   },
@@ -112,6 +129,7 @@ export async function runJson<T>(
   const maxAttempts = 1 + (args.retries ?? 1)
   let totalIn = 0
   let totalOut = 0
+  let totalNeurons = 0
   let lastError = ''
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -119,14 +137,22 @@ export async function runJson<T>(
       model: args.model,
       maxTokens: args.maxTokens,
       reasoningEffort: args.reasoningEffort,
+      thinking: args.thinking,
     })
     totalIn += res.inputTokens
     totalOut += res.outputTokens
+    totalNeurons += res.neurons
     try {
       const parsed = extractJson(res.text)
       const checked = args.schema.safeParse(parsed)
       if (checked.success) {
-        return { data: checked.data, inputTokens: totalIn, outputTokens: totalOut, attempts: attempt }
+        return {
+          data: checked.data,
+          inputTokens: totalIn,
+          outputTokens: totalOut,
+          neurons: totalNeurons,
+          attempts: attempt,
+        }
       }
       lastError = checked.error.issues
         .slice(0, 5)

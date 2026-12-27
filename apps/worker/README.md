@@ -1,5 +1,9 @@
 # Faith Note AI Worker (`apps/worker`)
 
+**Deployed:** https://faithnote-ai.nimehweb.workers.dev (Cloudflare account `ab849575f39da47e3bd3fd35a3940765`,
+workers.dev subdomain `nimehweb`, Workers **Free** plan). Secrets `SUPABASE_SERVICE_ROLE_KEY`
+and `IP_HASH_SECRET` are set on the Worker; local copies live in the git-ignored `.secrets/`.
+
 Cloudflare Worker that sits between the Faith Note app and Workers AI. The browser never
 sees an AI key: it sends its Supabase access token, the Worker verifies it, checks the
 user's daily quota and the caller's IP rate limit, then calls the model.
@@ -29,22 +33,41 @@ Errors are JSON `{ error, message, ...extra }`:
 
 ### Models
 
-| Role | Var | Model | Notes |
+| Role | Var | Model (free plan) | Notes |
 | --- | --- | --- | --- |
-| Speech | `WHISPER_MODEL` | `@cf/openai/whisper-large-v3-turbo` | Base64 `audio` input, optional `language`, `initial_prompt`. ~46.63 neurons / audio minute; $0.000513 / min. |
-| Suggestions (`/v1/suggest`) | `LLM_MODEL` | `@cf/zai-org/glm-4.7-flash` | 131k context, $0.0605 / M input, $0.40 / M output. Cheap and fast for high-frequency short JSON calls during a sermon. |
-| Faith AI (`/v1/ask`) | `LLM_MODEL_ASK` | `@cf/deepseek-ai/deepseek-v4.1-flash-1214` | 1M context, vision, JSON schema + function calling, zero data retention. $0.30 / M input, $1.20 / M output, $0.006 / M cached input. Stronger reasoning for study answers. Falls back to `LLM_MODEL` if unset. |
+| Speech | `WHISPER_MODEL` | `@cf/openai/whisper-large-v3-turbo` | Base64 `audio` input, optional `language`, `initial_prompt`. $0.000513 / audio min. |
+| Suggestions (`/v1/suggest`) | `LLM_MODEL` | `@cf/zai-org/glm-4.7-flash` + `LLM_THINKING=off` | $0.0605 / M in, $0.40 / M out. ~13 neurons, ~3 s for a typical slice. |
+| Faith AI (`/v1/ask`) | `LLM_MODEL_ASK` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 24k context, JSON mode. $0.293 / M in, $2.253 / M out. ~73 neurons, ~6 s for an explanation. Falls back to `LLM_MODEL` if unset. |
 
-**Reasoning effort:** both models are reasoning-capable and default to heavy thinking.
-`LLM_REASONING_EFFORT` (default `none`) and `LLM_ASK_REASONING_EFFORT` (default `low`)
-pin `reasoning_effort` (`none` | `low` | `high` | `max`) so short JSON replies stay fast
-and cheap. Omit a var to use the model default.
+**Free plan limit — important:** `@cf/deepseek-ai/deepseek-v4.1-flash-1214` is in the
+catalogue (1M context, JSON schema, zero retention) but **not available on the Workers Free
+plan**: calls fail with `403 … not available on the Workers Free plan` (code 5035). To use
+it, upgrade the plan, set `LLM_MODEL_ASK=@cf/deepseek-ai/deepseek-v4.1-flash-1214` and
+`LLM_ASK_REASONING_EFFORT=low` (DeepSeek defaults to `high` reasoning; remove
+`LLM_ASK_THINKING`).
 
-**Cost / free tier:** the Workers AI free allowance is 10,000 neurons/day for the whole
-account. `glm-4.7-flash` costs roughly a quarter of `deepseek-v4.1-flash-1214` per call, so
-the split keeps high-volume suggestions cheap while Faith AI gets the better model. To use
-DeepSeek for everything, set `LLM_MODEL` to `@cf/deepseek-ai/deepseek-v4.1-flash-1214` as
-well (and lower the `suggest` limit in `ai_quota_limits` if needed).
+**Thinking / reasoning models:** GLM-4.7-Flash, Gemma 4, gpt-oss and DeepSeek default to
+heavy hidden reasoning and will spend the whole `max_tokens` budget thinking (empty
+`content`). `LLM_THINKING=off` sends `chat_template_kwargs: { enable_thinking: false }`,
+which fixed GLM for suggestions (without it the reply was empty). For models that take
+`reasoning_effort`, `LLM_REASONING_EFFORT` / `LLM_ASK_REASONING_EFFORT` pass it through
+(`none` | `low` | `high` | `max`).
+
+**Free-plan eval (same prompts, measured 2026-12-27):**
+
+| Model | Suggest call | Ask call | Verdict |
+| --- | --- | --- | --- |
+| `glm-4.7-flash` + thinking off | 13.3 neurons, 3.1 s, valid JSON | 21.9 neurons, 4.8 s | cheapest; used for suggestions |
+| `gemma-4-26b-a4b-it` + thinking off | 13.1 neurons, 8.1 s | — | slower |
+| `mistral-small-3.1-24b-instruct` | 22.8 neurons, 4.8 s | 42.9 neurons, 10.8 s | good backup |
+| `llama-3.3-70b-instruct-fp8-fast` | 58.8 neurons, 7.7 s | 72.9 neurons, 6.1 s | best answer quality; used for Faith AI |
+| `gpt-oss-20b` | thinking on by default (empty without off) | — | not evaluated further |
+| `deepseek-v4.1-flash-1214` | — | — | **403 on Free plan** |
+
+Neurons are the free-tier unit (10,000/day for the whole account; 1 neuron ≈ $0.000011).
+At ~13 neurons per suggestion and ~73 per Faith AI answer, one heavy user can use a few
+thousand neurons a day — the per-user limits in `ai_quota_limits` exist to protect the
+shared daily budget.
 
 Switch models with the vars in `wrangler.jsonc` — no code change. JSON output is requested
 in the prompt and validated with zod (one automatic repair retry on invalid JSON).
@@ -75,7 +98,7 @@ in the prompt and validated with zod (one automatic repair retry on invalid JSON
 ```bash
 cd apps/worker
 npm install
-npm test              # 48 unit tests, mocked AI + Supabase
+npm test              # 49 unit tests, mocked AI + Supabase
 npx wrangler dev      # local Worker (AI binding works on the real account once logged in)
 ```
 
@@ -126,9 +149,22 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
      https://faithnote-ai.<subdomain>.workers.dev/v1/ask
 ```
 
-## Not yet verified
+## Live smoke test (2026-12-27, deployed Worker)
 
-The Worker has been tested end-to-end with mocked Workers AI and Supabase responses
-(`npm test`, 48 tests). Real-model calls (Whisper accuracy on Nigerian-accented English,
-suggestion quality, DeepSeek vs GLM quality/cost on the eval set, actual neuron usage)
-need a Cloudflare account and are the first thing to run after `wrangler deploy`.
+| Check | Result |
+| --- | --- |
+| `GET /v1/health` | 200, models `whisper=…turbo`, `llm=glm-4.7-flash`, `llm_ask=llama-3.3-70b-instruct-fp8-fast` |
+| CORS `OPTIONS` from `http://localhost:5173` | 204 with `Access-Control-Allow-Origin` + headers |
+| Request from `https://evil.example` | 403 `origin_not_allowed` |
+| `GET /v1/usage` without token | 401 `unauthorized` |
+| `POST /v1/transcribe` (8.6 s TTS WAV, `audio/wav`, `X-Audio-Duration-Ms`) | 200 in 4.4 s; transcript matched the spoken sentence word for word; charged 9 audio-seconds |
+| `POST /v1/suggest` (sermon slice) | 200 in 5.5 s; 5 suggestions (`said`/`recommended`), Proverbs 4:20-22 verified against KJV text |
+| `POST /v1/ask` (explain, ref Proverbs 4:20-22) | 200 in 10.5 s; answer + context + application + 2 meditation questions + 2 prayer points + follow-up; scripture quote replaced by the KJV database text and marked `verified: true` |
+| `ai_usage` rows | metadata only: feature, model, units (9 s / 1 / 1), tokens, neurons — no transcript, prompt or answer |
+| `ai_ip_usage` rows | one HMAC hash (40 hex chars) + window + request count |
+
+Known gaps: `input_tokens` / `output_tokens` / `neurons` are stored as 0 (quota is consumed
+before the model call, so usage is enforced by units only); a follow-up update after the
+call would fill them in. Whisper accuracy on real Nigerian-accented sermon audio has not
+been measured yet (the test used Windows TTS speech). The `workers.dev` certificate takes
+about a minute to become valid after first deploy.

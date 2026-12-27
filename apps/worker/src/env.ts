@@ -20,6 +20,10 @@ export interface Env {
   LLM_REASONING_EFFORT?: string
   /** Reasoning effort for LLM_MODEL_ASK: none | low | high | max. */
   LLM_ASK_REASONING_EFFORT?: string
+  /** "off" disables thinking tokens on GLM/Qwen-style models (chat_template_kwargs.enable_thinking=false). */
+  LLM_THINKING?: string
+  /** "off" disables thinking tokens on the ask model. */
+  LLM_ASK_THINKING?: string
   DEFAULT_TRANSLATION?: string
   /** Per-IP request limit per window (all AI endpoints). 0 disables. */
   IP_RATE_LIMIT?: string
