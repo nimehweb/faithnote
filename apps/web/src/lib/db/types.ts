@@ -146,6 +146,8 @@ export interface SermonRow extends SyncFields {
   recorded_at: number | null
   keep_audio: 0 | 1
   transcript_status: 'none' | 'queued' | 'processing' | 'done' | 'failed'
+  /** Rolling AI summary of the session (migration 0007). */
+  summary?: string
 }
 
 export interface TranscriptRow extends SyncFields {
@@ -157,6 +159,8 @@ export interface TranscriptRow extends SyncFields {
 export interface AiSuggestionRow extends SyncFields {
   note_id: string
   kind: 'teaching' | 'point' | 'reference' | 'explanation' | 'prayer' | 'action' | 'question' | 'topic'
+  /** Short label above the suggestion text (migration 0007). */
+  title?: string
   text: string
   refs: { ref: string; verified: boolean; text?: string; translation?: string }[]
   source: 'said' | 'inferred' | 'recommended'

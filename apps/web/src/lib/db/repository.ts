@@ -4,6 +4,9 @@ import { parseReferences } from '../books'
 import { db as defaultDb, type FaithNoteDB } from './db'
 import type {
   ActivityRow,
+  AiSuggestionRow,
+  SermonRow,
+  TranscriptRow,
   AttachmentMeta,
   AttachmentRow,
   HighlightColor,
@@ -789,6 +792,93 @@ export function createRepository(db: FaithNoteDB) {
     await db.settings.clear()
   }
 
+  // ------------------------------------------------------------------ Smart Notes sessions
+  async function getSermonSession(noteId: string): Promise<{
+    sermon: SermonRow | null
+    transcript: TranscriptRow | null
+    suggestions: AiSuggestionRow[]
+  }> {
+    const sermon = (await db.sermons.where('note_id').equals(noteId).first()) ?? null
+    if (!sermon) return { sermon: null, transcript: null, suggestions: [] }
+    const transcript = (await db.transcripts.where('sermon_id').equals(sermon.id).first()) ?? null
+    const suggestions = (await db.ai_suggestions.where('note_id').equals(noteId).toArray()).sort(
+      (a, b) => a.created_at - b.created_at,
+    )
+    return { sermon, transcript, suggestions }
+  }
+
+  /**
+   * Persist the live session locally: one sermon row per note, its transcript, and the
+   * suggestions with their status (new / accepted / saved / rejected). Not queued for sync
+   * yet — sermons, transcripts and ai_suggestions join the sync adapters in a later phase.
+   */
+  async function saveSermonSession(input: {
+    noteId: string
+    segments: { start_ms: number; end_ms: number; text: string }[]
+    suggestions: {
+      kind: AiSuggestionRow['kind']
+      title: string
+      text: string
+      refs: AiSuggestionRow['refs']
+      source: AiSuggestionRow['source']
+      status: AiSuggestionRow['status']
+    }[]
+    durationS?: number
+    summary?: string
+  }): Promise<void> {
+    const now = Date.now()
+    const owner = userId()
+    const existing = await db.sermons.where('note_id').equals(input.noteId).first()
+    const sermon: SermonRow = existing
+      ? {
+          ...existing,
+          duration_s: input.durationS ?? existing.duration_s,
+          summary: input.summary ?? existing.summary ?? '',
+          transcript_status: 'done',
+          updated_at: now,
+          dirty: 1,
+        }
+      : {
+          ...freshSyncFields(owner, now),
+          note_id: input.noteId,
+          title: '',
+          audio_path: '',
+          duration_s: input.durationS ?? 0,
+          recorded_at: now,
+          keep_audio: 0,
+          transcript_status: 'done',
+          summary: input.summary ?? '',
+        }
+    await db.sermons.put(sermon)
+
+    const fullText = input.segments.map((s) => s.text).join(' ')
+    const existingTranscript = await db.transcripts.where('sermon_id').equals(sermon.id).first()
+    const transcript: TranscriptRow = existingTranscript
+      ? {
+          ...existingTranscript,
+          segments: input.segments,
+          full_text: fullText,
+          updated_at: now,
+          dirty: 1,
+        }
+      : { ...freshSyncFields(owner, now), sermon_id: sermon.id, segments: input.segments, full_text: fullText }
+    await db.transcripts.put(transcript)
+
+    await db.ai_suggestions.where('note_id').equals(input.noteId).delete()
+    for (const s of input.suggestions) {
+      await db.ai_suggestions.put({
+        ...freshSyncFields(owner, now),
+        note_id: input.noteId,
+        kind: s.kind,
+        title: s.title,
+        text: s.text,
+        refs: s.refs,
+        source: s.source,
+        status: s.status,
+      })
+    }
+  }
+
   return {
     db,
     setActiveUserId,
@@ -841,6 +931,9 @@ export function createRepository(db: FaithNoteDB) {
     // activity
     listActivity,
     recordActivity,
+    // Smart Notes sessions
+    getSermonSession,
+    saveSermonSession,
     // settings
     getSetting,
     setSetting,

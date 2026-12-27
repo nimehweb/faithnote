@@ -1,4 +1,4 @@
-# Faith Note — web app (Phase 3: Bible database, search, offline packs, plans, growth)
+# Faith Note — web app (Phase 5: live Smart Notes with AI listening)
 
 React 19 + TypeScript + Vite front-end for Faith Note. Local-first: everything is written to
 IndexedDB (Dexie) first and works offline; Supabase auth, sync, backups and account
@@ -82,27 +82,54 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   (1, 3, 7, 14, 30, 60, 120 days; add today's verse or any saved verse, reveal, "Remembered"
   / "Still learning"), a daily meditation prompt that opens a reflection note, and a quiet
   "This week" summary from activity/notes/prayers — no streaks.
-- **Prayer journal, reading plans, Growth centre, Tasks, Smart Notes (design preview), Faith
-  AI (preview answers with bundled-text citations), Settings, Welcome, Privacy, Install.**
-- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **64 tests**: legacy/preview
+- **Smart Notes live listening (Phase 5):** real microphone capture in 12-second chunks
+  (`lib/recorder.ts`, its own MediaRecorder per chunk, webm/opus with mp4/ogg fallback),
+  sent to the Worker's `/v1/transcribe`; the live transcript appears with timestamps.
+  Once ~450 characters of new transcript accumulate, `/v1/suggest` is called and the
+  suggestions panel fills with cards — main teaching, key point, scripture (reference
+  verified against `bible_verses`, with the real text or a clear "not found" state),
+  explanation, prayer, action, meditation question, topic. Every card has **Add to note**,
+  **Edit** (change the wording before adding), **Save for later** and **Reject**; nothing is
+  ever inserted into the note automatically. Manual writing in the TipTap editor continues
+  throughout. Pause / resume / stop controls, elapsed timer, and a live state banner.
+  Offline → listening pauses with a notice and resumes when the connection returns; quota
+  exhausted → listening stops with the friendly limit message (suggestions pause on their
+  own while transcription continues); session expired → stops and asks to sign in; not
+  signed in → clear sign-in prompt with manual writing unaffected. Transcript segments and
+  suggestions (with status) are saved locally in `sermons` / `transcripts` /
+  `ai_suggestions` and restored when the screen reopens; "New sermon note" starts a fresh
+  one. Audio chunks are never stored.
+- **AI client (`lib/ai.ts`):** talks to the Cloudflare Worker with the Supabase access
+  token (`VITE_AI_WORKER_URL`, default `https://faithnote-ai.nimehweb.workers.dev`), with
+  typed errors (`sign_in_required`, `offline`, `quota_exceeded`, `rate_limited`, `timeout`,
+  …). CSP in `index.html` / `public/_headers` allows the Worker origin.
+- **Prayer journal, reading plans, Growth centre, Tasks, Faith AI (preview answers with
+  bundled-text citations), Settings, Welcome, Privacy, Install.**
+- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **97 tests**: legacy/preview
   migration and untouched old data, backup v2/v1 round-trips and secret stripping, the sync
   engine with an in-memory backend (push/pull, conflicts + attachment copies, LWW,
   tombstones/resurrection, retry/backoff, coalescing, cursor paging/ties, guest claim,
   mid-flight edits, outbox cleanup, Supabase adapter guards), Bible data layer (network →
   cache → offline pack → bundled sample fallbacks, search RPC + offline search), plan
-  allocation and schedule helpers, and memory scheduling.
+  allocation and schedule helpers, memory scheduling, the AI client (auth/offline guards,
+  transcribe/suggest/ask/usage request shapes, 429 quota and 401 mapping), the chunk
+  recorder (chunk cadence, pause/resume, permission errors, mime selection) and the live
+  session controller (transcript pipeline, suggestion buffering + dedupe, quota/offline/
+  sign-in handling, pause/tick/status updates).
 
 ## What is simulated or placeholder
 
-- Smart Notes listening/transcript/suggestions: simulated, labelled in the UI.
-- Faith AI: deterministic preview answers for sample questions; any other question says the
-  Worker is not connected.
+- Faith AI screen: still deterministic preview answers for sample questions (Phase 6 will
+  wire it to the Worker's `/v1/ask`, which is live and tested).
+- Smart Notes: the optional "save the audio recording" mode (Record & Listen, playback,
+  upload an existing file) is not built yet — default listening never stores audio.
+  `sermons` / `transcripts` / `ai_suggestions` are saved locally but not yet in the sync
+  adapters, so they stay on this device until a later phase.
 - Bible data: five public-domain translations are seeded in Supabase and used by the app;
   five chapters remain bundled in `bible-sample.json` as a first-launch offline fallback.
   No copyrighted translations (NIV, ESV, NKJV, AMP) are included.
-- Reading plans are seeded (Romans in 16 days, Faith 7 days); plan creation is Phase 3.
-- Server SQL, RLS and pgTAP tests live in `../../supabase`; migrations 0001–0003 are
-  applied to the dev project `iqktavpbqrvfunciqqbb` and the pgTAP suite passes 88/88.
+- Server SQL, RLS and pgTAP tests live in `../../supabase`; migrations 0001–0007 are
+  applied to the dev project `iqktavpbqrvfunciqqbb` and the pgTAP suites pass 141/141.
   See `../../supabase/README.md`.
 
 ## Structure
@@ -120,6 +147,7 @@ src/
     sync/              backend, adapters, supabase-backend, engine, service, lifecycle, tests
     supabase/          browser client (publishable key only)
     auth.ts, store.ts, attachments.ts, books.ts, bible.ts, dates.ts, seed.ts, types.ts
+    ai.ts (Worker client), recorder.ts (chunked mic capture), live-notes.ts (session pipeline)
   styles/              tokens.css, base.css, components.css, screens.css
   test/                vitest setup (fake-indexeddb, Node Blob)
 ```

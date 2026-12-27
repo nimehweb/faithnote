@@ -322,7 +322,7 @@
   opacity: 0.75;
 }
 
-.sn-preview-note {
+.sn-banner {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -335,10 +335,47 @@
   line-height: 1.45;
 }
 
-.sn-preview-note svg {
+.sn-banner svg {
   flex: none;
   margin-top: 2px;
   color: var(--gold);
+}
+
+.sn-banner[data-tone='warn'] {
+  border-color: var(--line-strong, var(--line));
+  background: var(--bg-inset);
+}
+
+.sn-banner[data-tone='error'] {
+  border-color: var(--danger-line, var(--line-strong, var(--line)));
+  background: var(--bg-inset);
+}
+
+.sn-banner[data-tone='error'] svg {
+  color: var(--danger, #e0776b);
+}
+
+.sn-link {
+  color: var(--gold);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sn-live-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 1.2em;
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 0.76rem;
+}
+
+.sn-usage {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
 .sn-layout {
@@ -418,8 +455,24 @@
   border-color: var(--gold-line);
 }
 
-.suggestion[data-status='dismissed'] {
+.suggestion[data-status='rejected'] {
   display: none;
+}
+
+.suggestion[data-status='saved'] {
+  border-color: var(--gold-line);
+}
+
+.suggestion__title {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.suggestion__edit {
+  min-height: 88px;
+  margin-top: 4px;
 }
 
 .suggestion__top {
@@ -445,8 +498,9 @@
 
 .suggestion__ref {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 4px;
   margin-top: 8px;
   padding: 8px 10px;
   border-radius: 10px;
@@ -459,7 +513,19 @@
 .suggestion__ref strong {
   color: var(--gold);
   font-weight: 700;
-  white-space: nowrap;
+}
+
+.sheet .transcript {
+  max-height: 176px;
+}
+
+.suggestion__ref[data-verified='false'] {
+  border: 1px dashed var(--line-strong, var(--line));
+  background: transparent;
+}
+
+.suggestion__ref[data-verified='false'] strong {
+  color: var(--text-3);
 }
 
 .suggestion__actions {

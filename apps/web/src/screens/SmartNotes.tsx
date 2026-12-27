@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Editor as TiptapEditor } from '@tiptap/react'
 import {
   ArrowLeft,
+  BookmarkPlus,
   Check,
+  FilePlus2,
   Info,
   Mic,
   Pause,
+  Pencil,
   Play,
   Plus,
   Sparkles,
@@ -16,298 +19,634 @@ import {
 import { Editor } from '../components/Editor'
 import { Sheet } from '../components/Sheet'
 import { useApp, useUI } from '../lib/store'
+import { useAuth } from '../lib/auth'
 import { useNoteAutosave } from '../lib/useNoteAutosave'
 import { useMediaQuery } from '../lib/useMediaQuery'
-import { sampleChapter } from '../lib/bible'
 import { formatClock } from '../lib/dates'
+import { repo } from '../lib/db/repository'
+import type { AiSuggestionRow } from '../lib/db/types'
+import {
+  AI_ENABLED,
+  getAiUsage,
+  suggestFromTranscript,
+  transcribeChunk,
+  type AiUsageFeature,
+  type SuggestionKind,
+  type SuggestionSource,
+} from '../lib/ai'
+import { ChunkRecorder, DEFAULT_CHUNK_MS } from '../lib/recorder'
+import {
+  LiveNotesController,
+  type LiveNotesState,
+  type LiveSuggestion,
+  type TranscriptSegment,
+} from '../lib/live-notes'
 
-type Phase = 'idle' | 'listening' | 'paused'
-type SuggestionStatus = 'new' | 'accepted' | 'dismissed'
-
-interface Suggestion {
-  id: string
-  kind: string
-  text: string
-  source: 'said' | 'inferred' | 'recommended'
-  ref?: { label: string; text: string }
-  status: SuggestionStatus
+const KIND_LABEL: Record<SuggestionKind, string> = {
+  teaching: 'Main teaching',
+  point: 'Key point',
+  scripture: 'Scripture',
+  definition: 'Explanation',
+  prayer: 'Prayer point',
+  action: 'Action point',
+  question: 'Meditation question',
+  topic: 'Topic to study',
 }
 
-const SCRIPT: { at: number; text: string }[] = [
-  { at: 2, text: 'Pay attention to the Word of God.' },
-  {
-    at: 6,
-    text: 'What you continually give your attention to influences your understanding and actions.',
-  },
-  { at: 11, text: 'Incline your ear — lean in to my sayings.' },
-  {
-    at: 16,
-    text: 'Keep them in the midst of thine heart, for they are life to those who find them.',
-  },
-]
+const TO_DB_KIND: Record<SuggestionKind, AiSuggestionRow['kind']> = {
+  teaching: 'teaching',
+  point: 'point',
+  scripture: 'reference',
+  definition: 'explanation',
+  prayer: 'prayer',
+  action: 'action',
+  question: 'question',
+  topic: 'topic',
+}
 
-const PROV_TEXT =
-  sampleChapter('KJV', 'Proverbs', 4)
-    ?.filter((v) => v.v >= 20 && v.v <= 22)
-    .map((v) => v.t)
-    .join(' ') ?? ''
-const HEB_TEXT = sampleChapter('KJV', 'Hebrews', 2)?.find((v) => v.v === 1)?.t ?? ''
+const FROM_DB_KIND: Record<AiSuggestionRow['kind'], SuggestionKind> = {
+  teaching: 'teaching',
+  point: 'point',
+  reference: 'scripture',
+  explanation: 'definition',
+  prayer: 'prayer',
+  action: 'action',
+  question: 'question',
+  topic: 'topic',
+}
 
-const BASE_SUGGESTIONS: Suggestion[] = [
-  {
-    id: 's1',
-    kind: 'Main teaching',
-    text: 'Paying attention requires deliberately directing your focus towards God’s Word.',
-    source: 'inferred',
-    status: 'new',
-  },
-  {
-    id: 's2',
-    kind: 'Scripture',
-    text: 'Proverbs 4:20–22 speaks directly to inclining the ear and keeping words in the heart.',
-    source: 'inferred',
-    ref: { label: 'Proverbs 4:20–22 · KJV', text: PROV_TEXT },
-    status: 'new',
-  },
-  {
-    id: 's3',
-    kind: 'Related Scripture',
-    text: 'Hebrews 2:1 echoes the same call — give earnest heed to what you have heard.',
-    source: 'recommended',
-    ref: { label: 'Hebrews 2:1 · KJV', text: HEB_TEXT },
-    status: 'new',
-  },
-  {
-    id: 's4',
-    kind: 'Action point',
-    text: 'Set aside intentional time to study Scripture without unnecessary distractions.',
-    source: 'recommended',
-    status: 'new',
-  },
-  {
-    id: 's5',
-    kind: 'Prayer point',
-    text: 'Lord, help me give Your Word my attention, understand it and live according to what I learn.',
-    source: 'recommended',
-    status: 'new',
-  },
-  {
-    id: 's6',
-    kind: 'Meditation question',
-    text: 'What currently receives most of my attention, and how does it influence my spiritual growth?',
-    source: 'recommended',
-    status: 'new',
-  },
-]
+const SOURCE_LABEL: Record<SuggestionSource, string> = {
+  said: 'from what was said',
+  inferred: 'inferred from the transcript',
+  recommended: 'AI recommendation',
+}
+
+const SESSION_NOTE_KEY = 'smart_notes_note_id'
+
+const INITIAL_LIVE: LiveNotesState = {
+  phase: 'idle',
+  pauseReason: null,
+  segments: [],
+  suggestions: [],
+  transcribing: false,
+  suggesting: false,
+  elapsed: 0,
+  usage: {},
+  notice: null,
+  suggestPaused: false,
+  queueLength: 0,
+}
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function sourceLabel(source: Suggestion['source']): string {
-  if (source === 'said') return 'from what was said'
-  if (source === 'inferred') return 'inferred from the transcript'
-  return 'AI recommendation'
+function suggestionHtml(s: LiveSuggestion): string {
+  const title = escapeHtml(s.title)
+  const body = escapeHtml(s.content)
+  if (s.kind === 'scripture' && s.scripture?.verified && s.scripture.text) {
+    return `<blockquote>${escapeHtml(s.scripture.text)} — ${escapeHtml(s.scripture.ref)} (${escapeHtml(s.scripture.translation)})</blockquote>`
+  }
+  switch (s.kind) {
+    case 'teaching':
+      return `<h2>${title}</h2><p>${body}</p>`
+    case 'scripture':
+      return `<blockquote>${title} — ${body}</blockquote>`
+    case 'prayer':
+      return `<h2>Prayer point</h2><p>${body}</p>`
+    case 'action':
+      return `<h2>Action point</h2><p>${body}</p>`
+    case 'question':
+      return `<h2>Meditation</h2><p>${body}</p>`
+    case 'definition':
+      return `<h2>Explanation</h2><p><strong>${title}</strong> — ${body}</p>`
+    case 'topic':
+      return `<h2>Topic to study</h2><p><strong>${title}</strong> — ${body}</p>`
+    default:
+      return `<h2>Key point</h2><p><strong>${title}</strong> — ${body}</p>`
+  }
+}
+
+function formatRemaining(usage: AiUsageFeature | { remaining: number } | null | undefined, unit: 'min' | 'count'): string {
+  if (!usage) return ''
+  if (unit === 'min') return `${Math.max(0, Math.floor(usage.remaining / 60))} min`
+  return `${Math.max(0, usage.remaining)}`
 }
 
 export function SmartNotes() {
   const navigate = useNavigate()
+  const hydrated = useApp((s) => s.hydrated)
   const addNote = useApp((s) => s.addNote)
   const updateNote = useApp((s) => s.updateNote)
   const showToast = useUI((s) => s.showToast)
+  const userId = useAuth((s) => s.userId)
+  const authReady = useAuth((s) => s.ready)
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
-  const noteIdRef = useRef<string>('')
-  const created = useRef(false)
-  const [noteId, setNoteId] = useState<string>('')
+  const [noteId, setNoteId] = useState('')
   const note = useApp((s) => s.notes.find((n) => n.id === noteId))
-
-  useEffect(() => {
-    if (created.current) return
-    created.current = true
-    const id = addNote({ category: 'Sermon', title: '' })
-    noteIdRef.current = id
-    setNoteId(id)
-  }, [addNote])
-
   const { status, onChange, flush } = useNoteAutosave(noteId)
 
-  const [phase, setPhase] = useState<Phase>('idle')
-  const [elapsed, setElapsed] = useState(0)
-  const [lineCount, setLineCount] = useState(0)
-  const [suggestions, setSuggestions] = useState<Suggestion[]>(BASE_SUGGESTIONS)
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [saveAudio, setSaveAudio] = useState(false)
+  const [live, setLive] = useState<LiveNotesState>(INITIAL_LIVE)
+  const liveRef = useRef<LiveNotesState>(INITIAL_LIVE)
+  const controllerRef = useRef<LiveNotesController | null>(null)
+  const [starting, setStarting] = useState(false)
   const [editor, setEditor] = useState<TiptapEditor | null>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [accountUsage, setAccountUsage] = useState<AiUsageFeature[] | null>(null)
+  const transcriptRef = useRef<HTMLDivElement | null>(null)
+  const persistTimer = useRef<number | null>(null)
 
+  // ---- the current Smart Notes note (reused across reloads) ------------------------------
   useEffect(() => {
-    if (phase !== 'listening') return
-    const timer = window.setInterval(() => setElapsed((e) => e + 1), 1000)
+    if (!hydrated) return
+    let cancelled = false
+    ;(async () => {
+      let id = ''
+      try {
+        id = await repo.getSetting<string>(SESSION_NOTE_KEY, '')
+      } catch {
+        id = ''
+      }
+      const existing = id ? useApp.getState().notes.find((n) => n.id === id) : undefined
+      if (!existing) {
+        id = addNote({ category: 'Sermon', title: '' })
+        void repo.setSetting(SESSION_NOTE_KEY, id).catch(() => {})
+      }
+      if (!cancelled) setNoteId(id)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [hydrated, addNote])
+
+  // ---- persistence of transcript + suggestions ------------------------------------------
+  const persistNow = useCallback(async (id: string, state: LiveNotesState) => {
+    if (!id) return
+    const segments = state.segments.map((seg, i) => ({
+      start_ms: seg.at * 1000,
+      end_ms:
+        i + 1 < state.segments.length
+          ? state.segments[i + 1].at * 1000
+          : Math.max(seg.at * 1000 + 1000, state.elapsed * 1000),
+      text: seg.text,
+    }))
+    const suggestions = state.suggestions.map((s) => ({
+      kind: TO_DB_KIND[s.kind],
+      title: s.title,
+      text: s.content,
+      refs: s.scripture
+        ? [
+            {
+              ref: s.scripture.ref,
+              verified: s.scripture.verified,
+              text: s.scripture.text ?? undefined,
+              translation: s.scripture.translation,
+            },
+          ]
+        : [],
+      source: s.source,
+      status: s.status,
+    }))
+    if (segments.length === 0 && suggestions.length === 0) return
+    try {
+      await repo.saveSermonSession({ noteId: id, segments, suggestions, durationS: state.elapsed })
+    } catch {
+      // local persistence is best-effort; the note itself is autosaved separately
+    }
+  }, [])
+
+  const schedulePersist = useCallback(
+    (id: string, state: LiveNotesState) => {
+      if (persistTimer.current) window.clearTimeout(persistTimer.current)
+      persistTimer.current = window.setTimeout(() => {
+        persistTimer.current = null
+        void persistNow(id, state)
+      }, 900)
+    },
+    [persistNow],
+  )
+
+  // ---- controller lifecycle for the current note ----------------------------------------
+  useEffect(() => {
+    if (!noteId) return
+    const controller = new LiveNotesController({
+      createRecorder: (cb) =>
+        new ChunkRecorder({
+          chunkMs: DEFAULT_CHUNK_MS,
+          onChunk: cb.onChunk,
+          onError: cb.onError,
+        }),
+      transcribe: (blob, durationMs) => transcribeChunk(blob, { durationMs }),
+      suggest: (args) => suggestFromTranscript(args),
+      isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false),
+      onState: (state) => {
+        liveRef.current = state
+        setLive(state)
+      },
+      onPersist: (state) => schedulePersist(noteId, state),
+    })
+    controllerRef.current = controller
+    setLive(controller.getState())
+    setEditingId(null)
+
+    let cancelled = false
+    repo
+      .getSermonSession(noteId)
+      .then(({ transcript, suggestions }) => {
+        if (cancelled || controllerRef.current !== controller) return
+        const segments: TranscriptSegment[] = (transcript?.segments ?? []).map((seg, i) => ({
+          id: `saved-${i}`,
+          at: Math.max(0, Math.round((seg.start_ms ?? 0) / 1000)),
+          text: seg.text,
+        }))
+        const restored: LiveSuggestion[] = suggestions.map((row) => {
+          const kind = FROM_DB_KIND[row.kind] ?? 'point'
+          const ref = row.refs?.[0]
+          return {
+            id: row.id,
+            kind,
+            title: row.title || KIND_LABEL[kind],
+            content: row.text,
+            source: row.source,
+            scripture: ref
+              ? {
+                  ref: ref.ref,
+                  text: ref.text ?? null,
+                  translation: ref.translation ?? 'KJV',
+                  verified: !!ref.verified,
+                }
+              : null,
+            status: row.status,
+            createdAt: row.created_at,
+          }
+        })
+        if (segments.length > 0 || restored.length > 0) controller.hydrate({ segments, suggestions: restored })
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+      if (persistTimer.current) {
+        window.clearTimeout(persistTimer.current)
+        persistTimer.current = null
+        void persistNow(noteId, liveRef.current)
+      }
+      controller.destroy()
+      if (controllerRef.current === controller) controllerRef.current = null
+    }
+  }, [noteId, persistNow, schedulePersist])
+
+  // tick the elapsed clock while listening
+  useEffect(() => {
+    if (live.phase !== 'listening') return
+    const timer = window.setInterval(() => controllerRef.current?.tick(), 1000)
     return () => window.clearInterval(timer)
-  }, [phase])
+  }, [live.phase])
+
+  // connection changes
+  useEffect(() => {
+    const onOnline = () => controllerRef.current?.handleOnline()
+    const onOffline = () => controllerRef.current?.handleOffline()
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
+
+  // today's usage from the Worker (shown even before listening starts)
+  const refreshUsage = useCallback(() => {
+    if (!userId || !AI_ENABLED) {
+      setAccountUsage(null)
+      return
+    }
+    getAiUsage()
+      .then((u) => setAccountUsage(u.features))
+      .catch(() => {})
+  }, [userId])
 
   useEffect(() => {
-    if (phase === 'idle') return
-    const due = SCRIPT.filter((l) => l.at <= elapsed).length
-    if (due > lineCount) setLineCount(due)
-  }, [elapsed, phase, lineCount])
+    refreshUsage()
+  }, [refreshUsage])
 
-  const visibleCount = lineCount >= 4 ? 6 : lineCount >= 3 ? 4 : lineCount >= 2 ? 2 : 0
+  // keep the live transcript scrolled to the newest segment
+  useEffect(() => {
+    const el = transcriptRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [live.segments.length])
 
-  const shownLines = useMemo(() => SCRIPT.slice(0, lineCount), [lineCount])
+  // ---- actions --------------------------------------------------------------------------
+  const startListening = async () => {
+    const controller = controllerRef.current
+    if (!controller || starting) return
+    if (!userId) {
+      showToast('Sign in to use AI listening — your notes keep working without it')
+      return
+    }
+    if (!AI_ENABLED) {
+      showToast('AI is turned off in this build')
+      return
+    }
+    if (!ChunkRecorder.isSupported()) {
+      showToast('This browser cannot record audio. Try Chrome, Edge or Safari.')
+      return
+    }
+    setStarting(true)
+    try {
+      await controller.start()
+    } finally {
+      setStarting(false)
+      refreshUsage()
+    }
+  }
 
   const toggleMic = () => {
-    if (phase === 'listening') {
-      setPhase('paused')
-      return
-    }
-    if (phase === 'paused') {
-      setPhase('listening')
-      return
-    }
-    setElapsed(0)
-    setLineCount(0)
-    setSuggestions(BASE_SUGGESTIONS)
-    setPhase('listening')
+    const controller = controllerRef.current
+    if (!controller) return
+    if (live.phase === 'listening') controller.pause()
+    else if (live.phase === 'paused') controller.resume()
+    else void startListening()
   }
 
   const stopListening = () => {
-    setPhase('idle')
+    controllerRef.current?.stop()
+    refreshUsage()
   }
 
-  const dismiss = (id: string) => {
-    setSuggestions((list) =>
-      list.map((s) => (s.id === id ? { ...s, status: 'dismissed' as SuggestionStatus } : s)),
-    )
-  }
-
-  const addSuggestion = (s: Suggestion) => {
+  const addToNote = (s: LiveSuggestion, contentOverride?: string) => {
     if (!editor || editor.isDestroyed) {
       showToast('The editor is still loading')
       return
     }
-    let html = ''
-    switch (s.kind) {
-      case 'Main teaching':
-        html = `<h2>Main teaching</h2><p>${escapeHtml(s.text)}</p>`
-        break
-      case 'Scripture':
-      case 'Related Scripture':
-        html = `<blockquote>${escapeHtml(s.ref?.text ?? '')} — ${escapeHtml(s.ref?.label ?? '')}</blockquote>`
-        break
-      case 'Action point':
-        html = `<h2>Action point</h2><p>${escapeHtml(s.text)}</p>`
-        break
-      case 'Prayer point':
-        html = `<h2>Prayer point</h2><p>${escapeHtml(s.text)}</p>`
-        break
-      case 'Meditation question':
-        html = `<h2>Meditation</h2><p>${escapeHtml(s.text)}</p>`
-        break
-      default:
-        html = `<p>${escapeHtml(s.text)}</p>`
-    }
-    editor.chain().focus('end').insertContent(html).run()
+    const item = contentOverride ? { ...s, content: contentOverride } : s
+    editor.chain().focus('end').insertContent(suggestionHtml(item)).run()
     updateNote(noteId, { body: editor.getHTML(), plain: editor.getText() })
-    setSuggestions((list) =>
-      list.map((x) => (x.id === s.id ? { ...x, status: 'accepted' as SuggestionStatus } : x)),
-    )
+    controllerRef.current?.setSuggestionStatus(s.id, 'accepted')
+    setEditingId(null)
     showToast('Added to your note')
   }
+
+  const reject = (id: string) => {
+    controllerRef.current?.setSuggestionStatus(id, 'rejected')
+    if (editingId === id) setEditingId(null)
+  }
+
+  const toggleSave = (s: LiveSuggestion) => {
+    controllerRef.current?.setSuggestionStatus(s.id, s.status === 'saved' ? 'new' : 'saved')
+  }
+
+  const newSession = () => {
+    controllerRef.current?.stop()
+    const id = addNote({ category: 'Sermon', title: '' })
+    void repo.setSetting(SESSION_NOTE_KEY, id).catch(() => {})
+    setNoteId(id)
+    showToast('Started a new sermon note')
+  }
+
+  // ---- derived --------------------------------------------------------------------------
+  const pendingCount = live.suggestions.filter((s) => s.status === 'new').length
+  const visibleSuggestions = live.suggestions.filter((s) => s.status !== 'rejected')
+  const transcribeUsage =
+    live.usage.transcribe ?? accountUsage?.find((f) => f.feature === 'transcribe') ?? null
+  const suggestUsage =
+    live.usage.suggest ?? accountUsage?.find((f) => f.feature === 'suggest') ?? null
+  const signedOut = authReady && !userId
+
+  const banner = (() => {
+    if (!authReady) return null
+    if (signedOut) {
+      return (
+        <div className="sn-banner" data-tone="info" role="status">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            AI listening needs a Faith Note account.{' '}
+            <Link to="/welcome" className="sn-link">
+              Sign in
+            </Link>{' '}
+            to turn it on — you can keep writing notes without one.
+          </span>
+        </div>
+      )
+    }
+    if (!AI_ENABLED) {
+      return (
+        <div className="sn-banner" data-tone="info" role="status">
+          <Info size={15} aria-hidden="true" />
+          <span>AI features are turned off in this build. Manual notes work as normal.</span>
+        </div>
+      )
+    }
+    if (live.notice) {
+      return (
+        <div className="sn-banner" data-tone={live.notice.tone} role="status">
+          <Info size={15} aria-hidden="true" />
+          <span style={{ flex: 1 }}>{live.notice.text}</span>
+          <button
+            type="button"
+            className="btn btn--icon"
+            style={{ width: 26, minHeight: 26 }}
+            aria-label="Dismiss message"
+            onClick={() => controllerRef.current?.clearNotice()}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )
+    }
+    return (
+      <div className="sn-banner" data-tone="info" role="status">
+        <Info size={15} aria-hidden="true" />
+        <span>
+          AI listening sends short audio chunks to Cloudflare Workers AI for transcription. Audio is
+          not saved, and your writing never stops if listening does.
+        </span>
+      </div>
+    )
+  })()
 
   const panel = (
     <>
       <div className="sn-panel__head">
-        <span className="sn-panel__title">Transcript & suggestions</span>
-        {visibleCount > 0 ? <span className="badge badge--gold">{visibleCount} suggestions</span> : null}
+        <span className="sn-panel__title">Transcript &amp; suggestions</span>
+        {pendingCount > 0 ? <span className="badge badge--gold">{pendingCount} new</span> : null}
       </div>
 
-      <div className="transcript" aria-live="polite">
-        {shownLines.length === 0 ? (
-          <p className="dim">Start listening to see the live transcript here.</p>
+      <div className="transcript" aria-live="polite" ref={transcriptRef}>
+        {live.segments.length === 0 ? (
+          <p className="dim">
+            {live.transcribing
+              ? 'Listening… the first words appear after the first chunk is transcribed.'
+              : 'Start listening to see the live transcript here.'}
+          </p>
         ) : (
-          shownLines.map((line) => (
-            <p key={line.at}>
-              <time>{formatClock(line.at)}</time>
-              <span>{line.text}</span>
+          live.segments.map((seg) => (
+            <p key={seg.id}>
+              <time>{formatClock(seg.at)}</time>
+              <span>{seg.text}</span>
             </p>
           ))
         )}
       </div>
 
-      <label className="switch" style={{ marginTop: 12 }}>
-        <input
-          type="checkbox"
-          checked={saveAudio}
-          onChange={(e) => {
-            setSaveAudio(e.target.checked)
-            showToast(
-              e.target.checked
-                ? 'Audio will be kept on this device after transcription'
-                : 'Audio will be discarded after each chunk',
-            )
-          }}
-        />
-        <span className="switch__track" aria-hidden="true" />
-        Save audio after transcription
-      </label>
+      <div className="sn-live-meta">
+        {live.transcribing ? <span>Transcribing chunk…</span> : null}
+        {live.queueLength > 0 ? <span>{live.queueLength} queued</span> : null}
+        {live.suggesting ? <span>Looking for suggestions…</span> : null}
+        {live.suggestPaused ? <span>AI suggestions paused — transcript continues.</span> : null}
+      </div>
 
-      {visibleCount === 0 ? (
+      {visibleSuggestions.length === 0 ? (
         <p className="dim small" style={{ marginTop: 14 }}>
           Suggestions appear here as the sermon is transcribed — separately from your notes, so
           nothing is added unless you choose Add.
         </p>
       ) : (
         <div className="suggestions">
-          {suggestions
-            .filter((s) => s.status !== 'dismissed')
-            .slice(0, visibleCount)
-            .map((s) => (
-              <article key={s.id} className="suggestion" data-status={s.status}>
-                <div className="suggestion__top">
-                  <span className="suggestion__kind">{s.kind}</span>
-                  <button
-                    type="button"
-                    className="btn btn--icon"
-                    style={{ width: 30, minHeight: 30 }}
-                    aria-label={`Dismiss ${s.kind}`}
-                    onClick={() => dismiss(s.id)}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-                <p className="suggestion__text">{s.text}</p>
-                {s.ref ? (
-                  <div className="suggestion__ref">
-                    <strong>{s.ref.label}</strong>
-                    <span>{s.ref.text}</span>
+          {visibleSuggestions.map((s) => (
+            <article key={s.id} className="suggestion" data-status={s.status}>
+              <div className="suggestion__top">
+                <span className="suggestion__kind">{KIND_LABEL[s.kind]}</span>
+                <button
+                  type="button"
+                  className="btn btn--icon"
+                  style={{ width: 30, minHeight: 30 }}
+                  aria-label={`Reject ${s.title}`}
+                  onClick={() => reject(s.id)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {editingId === s.id ? (
+                <>
+                  <label className="field">
+                    <span className="sr-only">Edit suggestion</span>
+                    <textarea
+                      className="textarea suggestion__edit"
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value)}
+                    />
+                  </label>
+                  <div className="suggestion__actions">
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      disabled={!editDraft.trim()}
+                      onClick={() => {
+                        const text = editDraft.trim()
+                        controllerRef.current?.updateSuggestion(s.id, { content: text })
+                        addToNote(s, text)
+                      }}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Save &amp; add to note
+                    </button>
+                    <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditingId(null)}>
+                      Cancel
+                    </button>
                   </div>
-                ) : null}
-                <p className="suggestion__source">
-                  AI suggestion · {sourceLabel(s.source)} · not a quotation of the preacher
-                </p>
+                </>
+              ) : (
+                <>
+                  <p className="suggestion__title">{s.title}</p>
+                  <p className="suggestion__text">{s.content}</p>
+                </>
+              )}
+
+              {s.scripture ? (
+                <div className="suggestion__ref" data-verified={s.scripture.verified}>
+                  <strong>
+                    {s.scripture.ref} · {s.scripture.translation}
+                  </strong>
+                  <span>
+                    {s.scripture.verified && s.scripture.text
+                      ? s.scripture.text
+                      : 'Not found in the Bible database — check this reference before using it.'}
+                  </span>
+                </div>
+              ) : null}
+
+              <p className="suggestion__source">
+                AI suggestion · {SOURCE_LABEL[s.source]} · not a quotation of the preacher
+              </p>
+
+              {editingId !== s.id ? (
                 <div className="suggestion__actions">
                   {s.status === 'accepted' ? (
                     <span className="badge badge--ok">
                       <Check size={12} aria-hidden="true" /> Added to note
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="btn btn--primary btn--sm"
-                      onClick={() => addSuggestion(s)}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                      Add to note
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        onClick={() => addToNote(s)}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                        Add to note
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => {
+                          setEditingId(s.id)
+                          setEditDraft(s.content)
+                        }}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        aria-pressed={s.status === 'saved'}
+                        onClick={() => toggleSave(s)}
+                      >
+                        <BookmarkPlus size={14} aria-hidden="true" />
+                        {s.status === 'saved' ? 'Saved' : 'Save for later'}
+                      </button>
+                    </>
                   )}
                 </div>
-              </article>
-            ))}
+              ) : null}
+            </article>
+          ))}
         </div>
       )}
+
+      {transcribeUsage || suggestUsage ? (
+        <p className="dim small sn-usage">
+          Today: {formatRemaining(transcribeUsage, 'min')} of audio left ·{' '}
+          {formatRemaining(suggestUsage, 'count')} suggestions left
+        </p>
+      ) : null}
     </>
   )
+
+  const phaseLabel =
+    live.phase === 'listening'
+      ? `Listening · ${formatClock(live.elapsed)}`
+      : live.phase === 'paused'
+        ? `${live.pauseReason === 'offline' ? 'Paused (offline)' : 'Paused'} · ${formatClock(live.elapsed)}`
+        : starting
+          ? 'Starting microphone…'
+          : 'Start listening'
+
+  const dockHint =
+    live.phase === 'idle'
+      ? signedOut
+        ? 'Sign in to use AI listening'
+        : 'Audio is sent in 12 s chunks and not saved'
+      : live.phase === 'listening'
+        ? 'Microphone on · audio not saved'
+        : live.pauseReason === 'offline'
+          ? 'Waiting for connection'
+          : 'Listening paused'
 
   return (
     <div className="screen">
@@ -317,6 +656,7 @@ export function SmartNotes() {
           className="btn btn--icon"
           aria-label="Back to notes"
           onClick={() => {
+            controllerRef.current?.stop()
             flush()
             navigate('/notes')
           }}
@@ -324,14 +664,22 @@ export function SmartNotes() {
           <ArrowLeft size={20} />
         </button>
         <span className="topbar__title">Smart Notes</span>
+        <div className="row" style={{ gap: 2 }}>
+          <button
+            type="button"
+            className="btn btn--icon"
+            aria-label="Start a new sermon note"
+            title="New sermon note"
+            onClick={newSession}
+          >
+            <FilePlus2 size={19} />
+          </button>
+        </div>
         <span className="topbar__status">{status === 'saving' ? 'Saving…' : 'Saved'}</span>
       </div>
 
       <div className="sn-head">
-        <div className="sn-preview-note">
-          <Info size={15} aria-hidden="true" />
-          <span>Preview build — listening, transcript and suggestions are simulated; no audio is captured.</span>
-        </div>
+        {banner}
         <input
           className="sn-title"
           placeholder="Sermon title"
@@ -363,64 +711,67 @@ export function SmartNotes() {
       <div className="mic-dock">
         <div className="mic-dock__inner">
           <div className="mic-dock__main">
-          <button
-            type="button"
-            className="mic-btn"
-            data-state={phase}
-            onClick={toggleMic}
-            aria-label={
-              phase === 'listening'
-                ? 'Pause listening'
-                : phase === 'paused'
-                  ? 'Resume listening'
-                  : 'Start listening'
-            }
-          >
-            {phase === 'listening' ? (
-              <Pause size={22} aria-hidden="true" />
-            ) : phase === 'paused' ? (
-              <Play size={22} aria-hidden="true" />
-            ) : (
-              <Mic size={22} aria-hidden="true" />
-            )}
-          </button>
-          <div className="mic-dock__meta">
-            <div className="mic-dock__state">
-              {phase === 'listening' ? (
-                <>
-                  <span className="wave" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  Listening · {formatClock(elapsed)}
-                </>
-              ) : phase === 'paused' ? (
-                <>Paused · {formatClock(elapsed)}</>
-              ) : (
-                <>Start listening</>
-              )}
-            </div>
-            <div className="mic-dock__hint">
-              {phase === 'idle'
-                ? 'Preview — no audio is captured'
-                : saveAudio
-                  ? 'Audio kept on this device'
-                  : 'Audio discarded after each chunk'}
-            </div>
-          </div>
-          {phase !== 'idle' ? (
             <button
               type="button"
-              className="btn btn--icon"
-              aria-label="Stop listening"
-              onClick={stopListening}
+              className="mic-btn"
+              data-state={live.phase}
+              onClick={toggleMic}
+              disabled={starting}
+              aria-label={
+                live.phase === 'listening'
+                  ? 'Pause listening'
+                  : live.phase === 'paused'
+                    ? 'Resume listening'
+                    : 'Start listening'
+              }
             >
-              <Square size={18} />
+              {live.phase === 'listening' ? (
+                <Pause size={22} aria-hidden="true" />
+              ) : live.phase === 'paused' ? (
+                <Play size={22} aria-hidden="true" />
+              ) : (
+                <Mic size={22} aria-hidden="true" />
+              )}
             </button>
-          ) : null}
-        </div>
+            <div className="mic-dock__meta">
+              <div className="mic-dock__state">
+                {live.phase === 'listening' ? (
+                  <>
+                    <span className="wave" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    {phaseLabel}
+                  </>
+                ) : live.phase === 'paused' ? (
+                  <>
+                    <span className="wave" data-paused="true" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    {phaseLabel}
+                  </>
+                ) : (
+                  phaseLabel
+                )}
+              </div>
+              <div className="mic-dock__hint">{dockHint}</div>
+            </div>
+            {live.phase !== 'idle' ? (
+              <button
+                type="button"
+                className="btn btn--icon"
+                aria-label="Stop listening"
+                onClick={stopListening}
+              >
+                <Square size={18} />
+              </button>
+            ) : null}
+          </div>
 
           {!isDesktop ? (
             <button
@@ -430,7 +781,7 @@ export function SmartNotes() {
             >
               <Sparkles size={15} aria-hidden="true" />
               AI
-              {visibleCount > 0 ? <span className="badge badge--gold">{visibleCount}</span> : null}
+              {pendingCount > 0 ? <span className="badge badge--gold">{pendingCount}</span> : null}
               <span className="sr-only"> suggestions</span>
             </button>
           ) : null}

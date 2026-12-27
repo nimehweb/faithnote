@@ -2,7 +2,7 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
-## Repository and environments (Phase 4)
+## Repository and environments (Phase 5)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
@@ -20,6 +20,13 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
   per-user daily quotas + hashed-IP rate limits (migration 0006). 49 unit tests pass and
   live smoke tests passed (Whisper transcript, verified suggestions, Faith AI answer).
   DeepSeek V4.1 Flash is catalogue-only on the Free plan. See `apps/worker/README.md`.
+- **Live Smart Notes (Phase 5):** real microphone capture (12 s chunks, never stored) →
+  Worker `/v1/transcribe` → live transcript → `/v1/suggest` every ~450 characters of new
+  transcript → suggestions panel with Add / Edit / Save / Reject (nothing is inserted
+  automatically), offline/quota/sign-in states, session persisted locally in
+  `sermons` / `transcripts` / `ai_suggestions` and restored on reopen. Verified end-to-end
+  in a browser against the deployed Worker (17 transcript segments, 11 suggestions, Add to
+  note, reload restore). 97 web tests. CSP now allows the Worker origin.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`

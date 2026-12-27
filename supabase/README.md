@@ -4,9 +4,10 @@ This folder holds the database changes for the Faith Note redesign.
 
 **Status (2026-12-27): applied and verified on the dev project `iqktavpbqrvfunciqqbb`
 (https://iqktavpbqrvfunciqqbb.supabase.co, region eu-west-2, owner: nimehweb's Org).**
-Migrations `0001_phase2.sql` … `0006_ai_quota.sql` are pushed (tracked in
-`supabase_migrations.schema_migrations`). The pgTAP suites pass **136/136** against the
-hosted database (88 Phase 2 RLS/storage + 17 Phase 3 Bible search + 31 Phase 4 AI quotas). The database password
+Migrations `0001_phase2.sql` … `0007_live_notes_columns.sql` are pushed (tracked in
+`supabase_migrations.schema_migrations`). The pgTAP suites pass **141/141** against the
+hosted database (88 Phase 2 RLS/storage + 17 Phase 3 Bible search + 31 Phase 4 AI quotas
++ 5 Phase 5 session columns). The database password
 is kept locally in `../.secrets/supabase-db-password.txt` (git-ignored).
 
 **Bible data (Phase 3):** `bible_translations` and `bible_verses` are seeded with five
@@ -41,6 +42,8 @@ later (see "Apply" below) when its data is ready to move.
 | `tests/phase3_bible.test.sql` | pgTAP suite for the Bible search RPC, grants and read-only client access (17 tests). |
 | `migrations/0006_ai_quota.sql` | Phase 4: `ai_usage.units`, `ai_quota_limits` (per-feature daily allowances), `ai_ip_usage` (hashed-IP fixed windows), `consume_ai_quota()` and `get_ai_usage()` — service role only. |
 | `tests/phase4_ai_quota.test.sql` | pgTAP suite for the quota RPCs: limits, IP window, unknown feature, grants and client lock-out (31 tests). |
+| `migrations/0007_live_notes_columns.sql` | Phase 5: `ai_suggestions.title` and `sermons.summary` for live Smart Notes sessions. |
+| `tests/phase5_sessions.test.sql` | pgTAP checks for the new columns and RLS on sermons/transcripts/ai_suggestions (5 tests). |
 | `tests/phase2_rls.test.sql` | pgTAP suite: schema, owner-only RLS for every table, contact/referral rules, public Bible read, storage isolation, account deletion. Runs in a rolled-back transaction. |
 
 Dev project ref: `iqktavpbqrvfunciqqbb` (`https://iqktavpbqrvfunciqqbb.supabase.co`).
