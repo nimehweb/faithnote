@@ -35,3 +35,10 @@ supabase/.temp/
 # seed cache and node_modules
 supabase/seed/.cache/
 supabase/seed/node_modules/
+
+# worker local state and secrets
+apps/worker/.dev.vars
+apps/worker/.wrangler/
+
+# worker dry-run output
+apps/worker/tmp/

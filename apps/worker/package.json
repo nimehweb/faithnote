@@ -1,0 +1,24 @@
+{
+  "name": "faithnote-ai-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Faith Note AI gateway on Cloudflare Workers: Supabase JWT auth, quotas, Whisper transcription, LLM study suggestions and Faith AI with scripture verification.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.10.0",
+    "jose": "^6.1.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.50.0"
+  }
+}

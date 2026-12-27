@@ -2,7 +2,7 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
-## Repository and environments (Phase 3)
+## Repository and environments (Phase 4)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
@@ -12,6 +12,12 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
 - **Bible data (Phase 3):** `bible_translations` + `bible_verses` seeded with KJV, WEB,
   BSB, ASV, YLT (~155,500 verses, 1,189 chapters each, public domain) via
   `supabase/seed/seed-bible.mjs`.
+- **AI Worker (Phase 4):** `apps/worker` — Cloudflare Worker (Hono) fronting Workers AI:
+  `/v1/transcribe` (Whisper large-v3-turbo), `/v1/suggest` (note suggestions, Scripture
+  refs verified), `/v1/ask` (Faith AI, grounded in `bible_verses`), `/v1/usage`. Supabase
+  JWT auth via JWKS, CORS allow-list, per-user daily quotas + hashed-IP rate limits
+  (migration 0006). 44 unit tests pass; deployment needs a Cloudflare account
+  (`npx wrangler login`). See `apps/worker/README.md`.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`
