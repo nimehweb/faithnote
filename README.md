@@ -2,13 +2,16 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
-## Repository and environments (Phase 2)
+## Repository and environments (Phase 3)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
-  https://iqktavpbqrvfunciqqbb.supabase.co. Migrations 0001–0003 applied; pgTAP RLS suite
-  passes 88/88; end-to-end sign-in, RLS isolation and `delete_my_account` verified against
-  the hosted API.
+  https://iqktavpbqrvfunciqqbb.supabase.co. Migrations 0001–0005 applied; pgTAP suites
+  pass 105/105 (88 RLS/storage + 17 Bible search); end-to-end sign-in, RLS isolation,
+  `delete_my_account` and Bible search verified against the hosted API.
+- **Bible data (Phase 3):** `bible_translations` + `bible_verses` seeded with KJV, WEB,
+  BSB, ASV, YLT (~155,500 verses, 1,189 chapters each, public domain) via
+  `supabase/seed/seed-bible.mjs`.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`

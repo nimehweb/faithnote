@@ -12,6 +12,7 @@ import { NoteRow } from '../components/NoteRow'
 import { useApp, useUI } from '../lib/store'
 import { verseOfDay } from '../lib/seed'
 import { greeting, longDate } from '../lib/dates'
+import { todayIndex } from '../lib/plans/allocate'
 
 export function Home() {
   const navigate = useNavigate()
@@ -31,6 +32,10 @@ export function Home() {
   const activePlan = plans.find((p) => p.done.length < p.days.length) ?? plans[0]
   const nextDayIndex = activePlan ? activePlan.days.findIndex((_, i) => !activePlan.done.includes(i)) : -1
   const planPct = activePlan ? Math.round((activePlan.done.length / activePlan.days.length) * 100) : 0
+  const todayPlanIdx = activePlan
+    ? todayIndex({ start: activePlan.start, days: activePlan.days.length, done: activePlan.done })
+    : -1
+  const todayPlanDone = activePlan && todayPlanIdx >= 0 ? activePlan.done.includes(todayPlanIdx) : false
   const activeNotes = notes.filter((n) => n.trashedAt == null)
   const recent = [...activeNotes]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
@@ -127,9 +132,11 @@ export function Home() {
             <span className="continue-card__main">
               <span className="continue-card__title">{activePlan.title}</span>
               <span className="continue-card__meta">
-                {nextDayIndex >= 0
-                  ? `Day ${nextDayIndex + 1} of ${activePlan.days.length} · ${activePlan.days[nextDayIndex].ref}`
-                  : 'Plan complete'}
+                {todayPlanIdx >= 0 && !todayPlanDone
+                  ? `Today · ${activePlan.days[todayPlanIdx].title} — ${activePlan.days[todayPlanIdx].ref}`
+                  : nextDayIndex >= 0
+                    ? `Day ${nextDayIndex + 1} of ${activePlan.days.length} · ${activePlan.days[nextDayIndex].ref}`
+                    : 'Plan complete'}
               </span>
               <span className="progress">
                 <i style={{ width: `${planPct}%` }} />

@@ -81,6 +81,10 @@ export interface Plan {
   description: string
   days: PlanDay[]
   done: number[]
+  /** ISO date the plan started (day 1). */
+  start?: string
+  type?: 'topic' | 'reading'
+  scope?: string
 }
 
 export interface Profile {
@@ -89,7 +93,7 @@ export interface Profile {
   guest: boolean
 }
 
-export type Translation = 'KJV' | 'WEB'
+export type Translation = 'KJV' | 'WEB' | 'BSB' | 'ASV' | 'YLT'
 
 export interface BiblePosition {
   translation: Translation

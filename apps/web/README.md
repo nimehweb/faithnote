@@ -1,9 +1,10 @@
-# Faith Note — web app (Phase 2: data layer and migration)
+# Faith Note — web app (Phase 3: Bible database, search, offline packs, plans, growth)
 
 React 19 + TypeScript + Vite front-end for Faith Note. Local-first: everything is written to
 IndexedDB (Dexie) first and works offline; Supabase auth, sync, backups and account
-deletion are wired in. The self-hosted Bible database and the Cloudflare Worker AI backend
-land in later phases (see `../../docs/03-roadmap.md`).
+deletion are wired in, and the Bible reader now reads from the self-hosted public-domain
+Bible database (KJV, WEB, BSB, ASV, YLT) with full-Bible search and offline packs. The
+Cloudflare Worker AI backend lands in Phase 5 (see `../../docs/03-roadmap.md`).
 
 ## Run it
 
@@ -64,25 +65,41 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   PIN/password/secrets) and Import, which accepts v2, legacy v1 exports and preview-format
   arrays and queues restored rows for sync. Reset local data clears the local DB and preview
   keys (old `fn*` keys stay so `fn` can be re-imported).
-- **Bible:** 66-book / chapter picker, KJV and WEB, compare, search by reference or word,
-  highlights (4 colours), verse notes, saved verses, copy, Ask Faith AI. Five chapters are
-  bundled offline; other chapters load from bible-api.com and cache locally.
+- **Bible (Phase 3):** reads from Supabase `bible_verses` — five public-domain
+  translations (KJV, WEB, BSB, ASV, YLT), 66 books / 1,189 chapters. Search runs through
+  the `search_bible` RPC (full-Bible, ranked) with a reference parser (`John 3:16` jumps
+  straight there) and an offline fallback over downloaded books. Compare with a second
+  translation, highlights (4 colours), verse notes, saved verses, copy, Ask Faith AI.
+  Chapters read online are cached in Dexie; "Download for offline" stores all 66 books of
+  the current translation (progress shown) and can be removed again. Opening a chapter
+  records reading activity.
+- **Reading plans (Phase 3):** create your own — whole Bible, New Testament, one book or
+  a 7-day topic plan — with a start date and day count; chapters are spread evenly over
+  the days (adaptive allocation, `lib/plans/allocate.ts`). Day rows show Today / missed /
+  upcoming, topic plans keep their summary and action, progress is stored and synced, and
+  plans can be deleted.
+- **Growth centre (Phase 3):** scripture memory with a gentle spaced-repetition schedule
+  (1, 3, 7, 14, 30, 60, 120 days; add today's verse or any saved verse, reveal, "Remembered"
+  / "Still learning"), a daily meditation prompt that opens a reflection note, and a quiet
+  "This week" summary from activity/notes/prayers — no streaks.
 - **Prayer journal, reading plans, Growth centre, Tasks, Smart Notes (design preview), Faith
   AI (preview answers with bundled-text citations), Settings, Welcome, Privacy, Install.**
-- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb. Suites cover legacy/preview
-  migration and untouched old data, backup v2/v1 round-trips and secret stripping, and the
-  sync engine with an in-memory backend (push/pull, conflicts + attachment copies, LWW,
+- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **64 tests**: legacy/preview
+  migration and untouched old data, backup v2/v1 round-trips and secret stripping, the sync
+  engine with an in-memory backend (push/pull, conflicts + attachment copies, LWW,
   tombstones/resurrection, retry/backoff, coalescing, cursor paging/ties, guest claim,
-  mid-flight edits, outbox cleanup, Supabase adapter guards).
+  mid-flight edits, outbox cleanup, Supabase adapter guards), Bible data layer (network →
+  cache → offline pack → bundled sample fallbacks, search RPC + offline search), plan
+  allocation and schedule helpers, and memory scheduling.
 
 ## What is simulated or placeholder
 
 - Smart Notes listening/transcript/suggestions: simulated, labelled in the UI.
 - Faith AI: deterministic preview answers for sample questions; any other question says the
   Worker is not connected.
-- Bible data: bundled KJV/WEB for Psalms 23, John 3, Proverbs 4, Hebrews 2, Romans 8 (plus
-  WEB Psalms 23 / John 3); other chapters come from bible-api.com when online, not yet from
-  our own `bible_verses` table.
+- Bible data: five public-domain translations are seeded in Supabase and used by the app;
+  five chapters remain bundled in `bible-sample.json` as a first-launch offline fallback.
+  No copyrighted translations (NIV, ESV, NKJV, AMP) are included.
 - Reading plans are seeded (Romans in 16 days, Faith 7 days); plan creation is Phase 3.
 - Server SQL, RLS and pgTAP tests live in `../../supabase`; migrations 0001–0003 are
   applied to the dev project `iqktavpbqrvfunciqqbb` and the pgTAP suite passes 88/88.

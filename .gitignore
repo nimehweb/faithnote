@@ -31,3 +31,7 @@ supabase/.temp/
 # local secrets (never commit)
 .secrets/
 .env.local
+
+# seed cache and node_modules
+supabase/seed/.cache/
+supabase/seed/node_modules/

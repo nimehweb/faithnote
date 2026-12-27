@@ -1238,7 +1238,7 @@
 
 .plan-day {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
@@ -1250,7 +1250,48 @@
   border-color: var(--gold-line);
 }
 
+.plan-day[data-state='today'] {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+}
+
+.plan-day__summary {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.plan-day__action {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.memory-item {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+}
+
+.memory-item__text {
+  margin-top: 8px;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
 .plan-day__check {
+  margin-top: 2px;
   display: grid;
   place-items: center;
   flex: none;

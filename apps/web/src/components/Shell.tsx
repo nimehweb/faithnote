@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   Check,
@@ -79,10 +79,10 @@ export function Shell() {
   return (
     <div className="shell">
       <aside className="rail" aria-label="Faith Note">
-        <NavLink to="/" className="rail__brand" aria-label="Faith Note home">
+        <Link to="/" className="rail__brand" aria-label="Faith Note home">
           <BrandMark size={34} />
           <span>Faith Note</span>
-        </NavLink>
+        </Link>
         <button type="button" className="btn btn--primary rail__new" onClick={startNote}>
           <Plus size={18} aria-hidden="true" />
           New note
@@ -92,7 +92,7 @@ export function Shell() {
             const Icon = item.icon
             const active = item.match(pathname)
             return (
-              <NavLink
+              <Link
                 key={item.to}
                 to={item.to}
                 className="rail__item"
@@ -100,7 +100,7 @@ export function Shell() {
               >
                 <Icon size={20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                 {item.label}
-              </NavLink>
+              </Link>
             )
           })}
         </nav>
@@ -169,7 +169,7 @@ export function Shell() {
           const Icon = item.icon
           const active = item.match(pathname)
           return (
-            <NavLink
+            <Link
               key={item.to}
               to={item.to}
               className="bnav-item"
@@ -177,7 +177,7 @@ export function Shell() {
             >
               <Icon size={22} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
               {item.label}
-            </NavLink>
+            </Link>
           )
         })}
       </nav>

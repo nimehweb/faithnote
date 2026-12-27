@@ -3,7 +3,7 @@ import { db, type FaithNoteDB } from './db/db'
 import { CATEGORY_TO_KEY, KEY_TO_CATEGORY, normalizeCategoryKey } from './db/mappers'
 import { migrateLegacyLocal } from './db/migrate'
 import { repo, newId } from './db/repository'
-import type { NoteRow, PrayerRow, TaskRow } from './db/types'
+import type { NoteRow, PlanDayRecord, PrayerRow, TaskRow } from './db/types'
 import { isoDate } from './dates'
 import { parseReferences } from './books'
 import type {
@@ -81,6 +81,17 @@ interface AppState {
   ) => void
 
   togglePlanDay: (planId: string, index: number) => void
+  createPlan: (input: {
+    title: string
+    description: string
+    type: 'topic' | 'reading'
+    scope: string
+    days: number
+    start?: string
+    plan_days: PlanDayRecord[]
+  }) => Promise<string>
+  deletePlan: (id: string) => Promise<void>
+  recordReading: () => void
 
   setBible: (patch: Partial<BiblePosition>) => void
   setProfile: (patch: Partial<Profile>) => void
@@ -197,6 +208,9 @@ export const useApp = create<AppState>()((set, get) => ({
           action: d.action,
         })),
         done: row.done || [],
+        start: row.start || undefined,
+        type: row.type,
+        scope: row.scope || undefined,
       })),
       activity: activity.map((a) => ({ day: a.day, bits: a.bits })),
       trashCount: notes.filter((n) => n.trashed_at != null).length,
@@ -268,6 +282,8 @@ export const useApp = create<AppState>()((set, get) => ({
     set((s) => ({ notes: sortNotes([note, ...s.notes]) }))
     void repo
       .createNote({ ...noteToRow(note, id), created_at: now, updated_at: now })
+      .then(() => repo.recordActivity(2))
+      .then(() => get().refresh())
       .catch(reportError)
     return id
   },
@@ -334,7 +350,11 @@ export const useApp = create<AppState>()((set, get) => ({
       trashedAt: null,
     }
     set((s) => ({ prayers: [prayer, ...s.prayers] }))
-    void repo.createPrayer(topic, category, undefined, id).catch(reportError)
+    void repo
+      .createPrayer(topic, category, undefined, id)
+      .then(() => repo.recordActivity(4))
+      .then(() => get().refresh())
+      .catch(reportError)
   },
 
   updatePrayer: (id, patch) => {
@@ -460,6 +480,24 @@ export const useApp = create<AppState>()((set, get) => ({
       }),
     }))
     void repo.togglePlanDay(planId, index).catch(reportError)
+  },
+
+  createPlan: async (input) => {
+    const row = await repo.createPlan(input)
+    await get().refresh()
+    return row.id
+  },
+
+  deletePlan: async (id) => {
+    await repo.deletePlan(id)
+    await get().refresh()
+  },
+
+  recordReading: () => {
+    void repo
+      .recordActivity(1)
+      .then(() => get().refresh())
+      .catch(reportError)
   },
 
   setBible: (patch) => {

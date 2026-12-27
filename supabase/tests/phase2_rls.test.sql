@@ -70,9 +70,9 @@ insert into public.ai_usage (user_id, feature) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'explain'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'explain');
 
-insert into public.bible_translations (id, name) values ('KJV', 'King James Version');
+insert into public.bible_translations (id, name) values ('P2T', 'Phase 2 Test Translation');
 insert into public.bible_verses (translation, book, chapter, verse, text) values
-  ('KJV', 43, 3, 16, 'For God so loved the world, that he gave his only begotten Son.');
+  ('P2T', 43, 3, 16, 'For God so loved the world, that he gave his only begotten Son.');
 
 insert into storage.objects (bucket_id, name) values
   ('attachments', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/att-a'),
@@ -390,19 +390,19 @@ select throws_ok(
   '42501', null, 'anon cannot read profiles'
 );
 select is(
-  (select count(*)::int from public.bible_verses),
+  (select count(*)::int from public.bible_verses where translation = 'P2T'),
   1,
   'anon can read bible_verses'
 );
 select is(
   (select count(*)::int from public.bible_verses
-   where search_vector @@ to_tsquery('english', 'shepherd')),
+   where translation = 'P2T' and search_vector @@ to_tsquery('english', 'shepherd')),
   0,
   'bible_verses search_vector only matches its own text'
 );
 select is(
   (select count(*)::int from public.bible_verses
-   where search_vector @@ to_tsquery('english', 'begotten')),
+   where translation = 'P2T' and search_vector @@ to_tsquery('english', 'begotten')),
   1,
   'bible_verses full-text search finds the verse'
 );
@@ -428,7 +428,7 @@ select throws_ok(
   '42501', null, 'anon cannot insert notes'
 );
 select throws_ok(
-  $$ insert into public.bible_verses (translation, book, chapter, verse, text) values ('KJV', 1, 1, 1, 'In the beginning') $$,
+  $$ insert into public.bible_verses (translation, book, chapter, verse, text) values ('P2T', 1, 1, 1, 'In the beginning') $$,
   '42501', null, 'clients cannot write bible_verses'
 );
 select throws_ok(

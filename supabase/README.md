@@ -2,13 +2,29 @@
 
 This folder holds the database changes for the Faith Note redesign.
 
-**Status (2026-12-27): applied and verified on the new dev project `iqktavpbqrvfunciqqbb`
+**Status (2026-12-27): applied and verified on the dev project `iqktavpbqrvfunciqqbb`
 (https://iqktavpbqrvfunciqqbb.supabase.co, region eu-west-2, owner: nimehweb's Org).**
-Migrations `0001_phase2.sql`, `0002_delete_account_storage_guard.sql` and
-`0003_delete_account_revoke_anon.sql` are pushed (tracked in
-`supabase_migrations.schema_migrations`), and the pgTAP suite passes **88/88** against the
-hosted database. The database password is kept locally in
-`../.secrets/supabase-db-password.txt` (git-ignored).
+Migrations `0001_phase2.sql` … `0005_bible_search_ranking.sql` are pushed (tracked in
+`supabase_migrations.schema_migrations`). The pgTAP suites pass **105/105** against the
+hosted database (88 Phase 2 RLS/storage + 17 Phase 3 Bible search). The database password
+is kept locally in `../.secrets/supabase-db-password.txt` (git-ignored).
+
+**Bible data (Phase 3):** `bible_translations` and `bible_verses` are seeded with five
+public-domain translations — KJV, WEB, BSB, ASV, YLT (~155,500 verses, 1,189 chapters each,
+books 1–66). Re-run or add a translation with:
+
+```bash
+cd supabase/seed && npm install
+node seed-bible.mjs            # all five (downloads to ./.cache if missing)
+node seed-bible.mjs KJV BSB    # just some
+```
+
+The script cleans Strong's numbers/HTML tags, drops deuterocanonical extras (KJV Esther
+11–16, WEB Psalm 151) so all translations share the same 66-book, 1,189-chapter canon, and
+is idempotent (per-translation delete + insert in one transaction). Full-Bible search goes
+through `search_bible(p_query, p_translation, p_limit, p_offset)` (migration 0004/0005),
+granted to anon/authenticated; reading and offline packs use plain PostgREST selects on
+`bible_verses`.
 
 The friend's original project `wtaxlzrjnjyqklynefjg` still holds the legacy production
 data and has **not** been migrated — the Phase 2 SQL is idempotent and can be applied there
@@ -19,6 +35,10 @@ later (see "Apply" below) when its data is ready to move.
 | `migrations/0001_phase2.sql` | Idempotent, additive migration: sync tables and columns, triggers, RLS, table grants, storage buckets/policies, `delete_my_account()`. |
 | `migrations/0002_delete_account_storage_guard.sql` | Sets `storage.allow_delete_query` inside `delete_my_account()` so Supabase's `protect_delete` trigger permits removing the caller's own storage rows. |
 | `migrations/0003_delete_account_revoke_anon.sql` | Revokes the default anon EXECUTE grant on `delete_my_account()` (and the trigger function) so anonymous calls are refused with 42501. |
+| `migrations/0004_bible_search.sql` | `search_bible()` RPC: English full-text search over `bible_verses` with a substring fallback for short queries; public read. |
+| `migrations/0005_bible_search_ranking.sql` | Ranks shorter verses first among equal full-text scores (so "shepherd" surfaces Psalm 23 near the top). |
+| `seed/seed-bible.mjs` | Downloads and seeds public-domain translations into `bible_translations` / `bible_verses`. |
+| `tests/phase3_bible.test.sql` | pgTAP suite for the Bible search RPC, grants and read-only client access (17 tests). |
 | `tests/phase2_rls.test.sql` | pgTAP suite: schema, owner-only RLS for every table, contact/referral rules, public Bible read, storage isolation, account deletion. Runs in a rolled-back transaction. |
 
 Dev project ref: `iqktavpbqrvfunciqqbb` (`https://iqktavpbqrvfunciqqbb.supabase.co`).

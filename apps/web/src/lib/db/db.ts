@@ -17,7 +17,29 @@ import type {
 } from './types'
 
 export const DB_NAME = 'faithnote'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
+
+/** A downloaded book of a Bible translation (offline pack). Local-only, never synced. */
+export interface BibleBookRow {
+  /** `${translation}:${bookNumber}` */
+  key: string
+  translation: string
+  book: number
+  /** chapter number (string) → verses */
+  chapters: Record<string, { v: number; t: string }[]>
+  downloaded_at: number
+}
+
+/** A chapter cached after reading online. Local-only, never synced. */
+export interface BibleCacheRow {
+  /** `${translation}:${bookNumber}:${chapter}` */
+  key: string
+  translation: string
+  book: number
+  chapter: number
+  verses: { v: number; t: string }[]
+  fetched_at: number
+}
 
 export class FaithNoteDB extends Dexie {
   notes!: Table<NoteRow, string>
@@ -34,6 +56,8 @@ export class FaithNoteDB extends Dexie {
   outbox!: Table<OutboxRow, number>
   sync_state!: Table<SyncStateRow, string>
   settings!: Table<SettingRow, string>
+  bible_books!: Table<BibleBookRow, string>
+  bible_cache!: Table<BibleCacheRow, string>
 
   constructor(name = DB_NAME) {
     super(name)
@@ -52,6 +76,8 @@ export class FaithNoteDB extends Dexie {
       outbox: '++seq, table, row_id, next_attempt_at, [table+row_id]',
       sync_state: 'key',
       settings: 'key',
+      bible_books: 'key, translation',
+      bible_cache: 'key, fetched_at',
     })
   }
 }

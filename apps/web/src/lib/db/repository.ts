@@ -629,6 +629,10 @@ export function createRepository(db: FaithNoteDB) {
     return row
   }
 
+  async function deletePlan(planId: string): Promise<void> {
+    await patchSynced<PlanRow>('plans', planId, { deleted_at: Date.now() } as Partial<PlanRow>, 'delete')
+  }
+
   async function togglePlanDay(planId: string, index: number): Promise<void> {
     const row = await db.plans.get(planId)
     if (!row) return
@@ -833,6 +837,7 @@ export function createRepository(db: FaithNoteDB) {
     listPlans,
     createPlan,
     togglePlanDay,
+    deletePlan,
     // activity
     listActivity,
     recordActivity,

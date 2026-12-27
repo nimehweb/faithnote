@@ -8,16 +8,29 @@ import {
   ChevronRight,
   Copy,
   Download,
+  HardDriveDownload,
   MessageCircle,
   Search,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { Select } from '../components/Select'
 import { Sheet } from '../components/Sheet'
 import { useApp, useUI } from '../lib/store'
-import { loadChapter, searchSample, TRANSLATIONS, type Verse } from '../lib/bible'
+import {
+  downloadTranslation,
+  loadChapter,
+  offlineStatus,
+  removeOfflineTranslation,
+  searchBible,
+  TRANSLATIONS,
+  translationLabel,
+  type OfflineStatus,
+  type SearchHit,
+  type Verse,
+} from '../lib/bible'
 import { BOOKS, findBook, parseReferences } from '../lib/books'
 import type { HighlightColor, Translation } from '../lib/types'
 
@@ -37,10 +50,12 @@ export function Bible() {
   const setVerseNote = useApp((s) => s.setVerseNote)
   const savedVerses = useApp((s) => s.verses)
   const saveVerse = useApp((s) => s.saveVerse)
+  const recordReading = useApp((s) => s.recordReading)
   const showToast = useUI((s) => s.showToast)
 
   const { translation, book, chapter } = bible
   const [verses, setVerses] = useState<Verse[] | null>(null)
+  const [chapterSource, setChapterSource] = useState<string | null>(null)
   const [compareVerses, setCompareVerses] = useState<Verse[] | null>(null)
   const [compare, setCompare] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -52,10 +67,15 @@ export function Bible() {
   const [noteDraft, setNoteDraft] = useState('')
 
   const [query, setQuery] = useState('')
-  const [hits, setHits] = useState<ReturnType<typeof searchSample> | null>(null)
+  const [hits, setHits] = useState<SearchHit[] | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [searchSource, setSearchSource] = useState<'network' | 'offline' | null>(null)
+
+  const [offline, setOffline] = useState<OfflineStatus | null>(null)
+  const [downloading, setDownloading] = useState<{ done: number; total: number; verses: number } | null>(null)
 
   const bookRef = findBook(book) ?? BOOKS[0]
-  const otherTr: Translation = translation === 'KJV' ? 'WEB' : 'KJV'
+  const otherTr: Translation = translation === 'WEB' ? 'KJV' : 'WEB'
   const appliedParams = useRef(false)
 
   // Deep links: /bible?book=Proverbs&chapter=4&verse=20
@@ -74,16 +94,32 @@ export function Bible() {
     setParams({}, { replace: true })
   }, [params, setParams, setBible])
 
+  // Offline pack status for the current translation
+  useEffect(() => {
+    let cancelled = false
+    offlineStatus(translation)
+      .then((s) => {
+        if (!cancelled) setOffline(s)
+      })
+      .catch(() => {
+        if (!cancelled) setOffline(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [translation, downloading])
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
-    setHits(null)
     loadChapter(translation, book, chapter)
       .then((res) => {
         if (cancelled) return
         setVerses(res.verses)
+        setChapterSource(res.source)
         setLoading(false)
+        recordReading()
       })
       .catch((err: unknown) => {
         if (cancelled) return
@@ -107,6 +143,8 @@ export function Bible() {
     return () => {
       cancelled = true
     }
+    // recordReading is stable in the store
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [translation, book, chapter, compare, otherTr, reloadKey])
 
   useEffect(() => {
@@ -142,7 +180,7 @@ export function Bible() {
     goTo(BOOKS[idx].name, ch)
   }
 
-  const onSearch = (e: FormEvent) => {
+  const onSearch = async (e: FormEvent) => {
     e.preventDefault()
     const q = query.trim()
     if (!q) return
@@ -154,9 +192,49 @@ export function Bible() {
       setSelectedVerse(r.verse ?? null)
       return
     }
-    const results = searchSample(translation, q)
-    setHits(results)
-    if (results.length === 0) showToast('No matches in the preview chapters')
+    setSearching(true)
+    setHits(null)
+    try {
+      const res = await searchBible(translation, q)
+      setHits(res.hits)
+      setSearchSource(res.source)
+      if (res.hits.length === 0) {
+        showToast(
+          res.source === 'offline'
+            ? 'No matches in your downloaded books'
+            : 'No verses match that search',
+        )
+      }
+    } catch {
+      showToast('Search failed — try again when online')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const onDownload = async () => {
+    if (downloading) return
+    setDownloading({ done: 0, total: BOOKS.length, verses: 0 })
+    try {
+      const versesCount = await downloadTranslation(translation, (done, total, versesSoFar) =>
+        setDownloading({ done, total, verses: versesSoFar }),
+      )
+      showToast(`${translation} saved for offline reading (${versesCount.toLocaleString()} verses)`)
+    } catch (err) {
+      showToast(err instanceof Error ? `Download failed: ${err.message}` : 'Download failed')
+    } finally {
+      setDownloading(null)
+    }
+  }
+
+  const onRemoveOffline = async () => {
+    try {
+      await removeOfflineTranslation(translation)
+      setOffline(await offlineStatus(translation))
+      showToast(`${translation} offline copy removed`)
+    } catch {
+      showToast('Could not remove the offline copy')
+    }
   }
 
   const selected = selectedVerse ? verses?.find((v) => v.v === selectedVerse) : null
@@ -203,23 +281,34 @@ export function Bible() {
         />
       </form>
 
+      {searching ? (
+        <p className="muted small mt-12" aria-busy="true">
+          Searching {translation}…
+        </p>
+      ) : null}
+
       {hits !== null ? (
         <div className="card mt-12">
           <div className="row row--between" style={{ marginBottom: 6 }}>
-            <span className="section-title">Search results · {hits.length}</span>
+            <span className="section-title">
+              Search results · {hits.length}
+              {searchSource === 'offline' ? ' · offline' : ''}
+            </span>
             <button type="button" className="btn btn--icon" aria-label="Close results" onClick={() => setHits(null)}>
               <X size={18} />
             </button>
           </div>
           {hits.length === 0 ? (
             <p className="muted small">
-              No matches in the preview chapters. Full-Bible search arrives with the Bible database.
+              {searchSource === 'offline'
+                ? 'No matches in your downloaded books. Download the translation for offline search, or try when online.'
+                : 'No verses match that search. Try fewer or different words.'}
             </p>
           ) : (
             <div className="list">
               {hits.map((h) => (
                 <button
-                  key={`${h.book}-${h.chapter}-${h.verse}`}
+                  key={`${h.bookNumber}-${h.chapter}-${h.verse}`}
                   type="button"
                   className="list-row"
                   onClick={() => {
@@ -289,8 +378,9 @@ export function Bible() {
             {bookRef.name} {chapter}
           </h2>
           <p className="bible-nav__meta">
-            {TRANSLATIONS.find((t) => t.id === translation)?.label}
+            {translationLabel(translation)}
             {compare ? ` · with ${otherTr}` : ''}
+            {chapterSource === 'offline' || chapterSource === 'cache' ? ' · offline' : ''}
           </p>
         </div>
         <button
@@ -310,8 +400,8 @@ export function Bible() {
       ) : error ? (
         <div className="card mt-16">
           <p className="small">
-            {bookRef.name} {chapter} could not load. You may be offline, or the preview server is
-            unreachable.
+            {bookRef.name} {chapter} could not load. You may be offline and this chapter is not
+            downloaded yet.
           </p>
           <p className="dim small mt-8">{error}</p>
           <button
@@ -359,17 +449,41 @@ export function Bible() {
       ) : null}
 
       <div className="bible-foot">
-        <button
-          type="button"
-          className="btn btn--secondary btn--sm"
-          onClick={() => showToast('Offline Bible packs arrive with the Bible database (Phase 3)')}
-        >
-          <Download size={15} aria-hidden="true" />
-          Download this translation for offline
-        </button>
+        {downloading ? (
+          <>
+            <button type="button" className="btn btn--secondary btn--sm" disabled>
+              <HardDriveDownload size={15} aria-hidden="true" />
+              Saving {translation}… {downloading.done}/{downloading.total} books
+            </button>
+            <div className="progress" aria-hidden="true">
+              <i style={{ width: `${Math.round((downloading.done / downloading.total) * 100)}%` }} />
+            </div>
+            <p className="dim small">
+              {downloading.verses.toLocaleString()} verses stored on this device. Keep the app open.
+            </p>
+          </>
+        ) : offline?.complete ? (
+          <div className="row row--wrap">
+            <span className="badge badge--ok">
+              <Check size={12} aria-hidden="true" /> {translation} available offline
+            </span>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onRemoveOffline}>
+              <Trash2 size={14} aria-hidden="true" />
+              Remove offline copy
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onDownload}>
+            <Download size={15} aria-hidden="true" />
+            Download {translation} for offline
+          </button>
+        )}
         <p className="dim small">
-          Preview: five chapters are bundled for offline reading; other chapters load from
-          bible-api.com when you are online. KJV and WEB are public domain.
+          {offline && offline.books > 0 && !offline.complete
+            ? `${offline.books} of ${offline.total} books saved offline. `
+            : ''}
+          Public-domain translations: KJV, WEB, BSB, ASV, YLT. Chapters you open are kept for
+          offline reading.
         </p>
       </div>
 
@@ -380,7 +494,7 @@ export function Bible() {
               {selected.t}
             </p>
             <p className="dim small mt-8">
-              {TRANSLATIONS.find((t) => t.id === translation)?.label} · public domain
+              {translationLabel(translation)} · public domain
             </p>
 
             <div className="row row--between mt-16">

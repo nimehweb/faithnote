@@ -1,0 +1,13 @@
+{
+  "name": "faithnote-supabase-seed",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Seed public-domain Bible translations into Supabase (bible_translations + bible_verses).",
+  "scripts": {
+    "seed:bible": "node seed-bible.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.16.0"
+  }
+}
