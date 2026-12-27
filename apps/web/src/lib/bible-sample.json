@@ -1,0 +1,706 @@
+{
+ "KJV": {
+  "Psalms": {
+   "23": [
+    {
+     "v": 1,
+     "t": "The LORD is my shepherd; I shall not want."
+    },
+    {
+     "v": 2,
+     "t": "He maketh me to lie down in green pastures: he leadeth me beside the still waters."
+    },
+    {
+     "v": 3,
+     "t": "He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake."
+    },
+    {
+     "v": 4,
+     "t": "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."
+    },
+    {
+     "v": 5,
+     "t": "Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over."
+    },
+    {
+     "v": 6,
+     "t": "Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever."
+    }
+   ]
+  },
+  "John": {
+   "3": [
+    {
+     "v": 1,
+     "t": "There was a man of the Pharisees, named Nicodemus, a ruler of the Jews:"
+    },
+    {
+     "v": 2,
+     "t": "The same came to Jesus by night, and said unto him, Rabbi, we know that thou art a teacher come from God: for no man can do these miracles that thou doest, except God be with him."
+    },
+    {
+     "v": 3,
+     "t": "Jesus answered and said unto him, Verily, verily, I say unto thee, Except a man be born again, he cannot see the kingdom of God."
+    },
+    {
+     "v": 4,
+     "t": "Nicodemus saith unto him, How can a man be born when he is old? can he enter the second time into his mother’s womb, and be born?"
+    },
+    {
+     "v": 5,
+     "t": "Jesus answered, Verily, verily, I say unto thee, Except a man be born of water and of the Spirit, he cannot enter into the kingdom of God."
+    },
+    {
+     "v": 6,
+     "t": "That which is born of the flesh is flesh; and that which is born of the Spirit is spirit."
+    },
+    {
+     "v": 7,
+     "t": "Marvel not that I said unto thee, Ye must be born again."
+    },
+    {
+     "v": 8,
+     "t": "The wind bloweth where it listeth, and thou hearest the sound thereof, but canst not tell whence it cometh, and whither it goeth: so is every one that is born of the Spirit."
+    },
+    {
+     "v": 9,
+     "t": "Nicodemus answered and said unto him, How can these things be?"
+    },
+    {
+     "v": 10,
+     "t": "Jesus answered and said unto him, Art thou a master of Israel, and knowest not these things?"
+    },
+    {
+     "v": 11,
+     "t": "Verily, verily, I say unto thee, We speak that we do know, and testify that we have seen; and ye receive not our witness."
+    },
+    {
+     "v": 12,
+     "t": "If I have told you earthly things, and ye believe not, how shall ye believe, if I tell you of heavenly things?"
+    },
+    {
+     "v": 13,
+     "t": "And no man hath ascended up to heaven, but he that came down from heaven, even the Son of man which is in heaven."
+    },
+    {
+     "v": 14,
+     "t": "And as Moses lifted up the serpent in the wilderness, even so must the Son of man be lifted up:"
+    },
+    {
+     "v": 15,
+     "t": "That whosoever believeth in him should not perish, but have eternal life."
+    },
+    {
+     "v": 16,
+     "t": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+    },
+    {
+     "v": 17,
+     "t": "For God sent not his Son into the world to condemn the world; but that the world through him might be saved."
+    },
+    {
+     "v": 18,
+     "t": "He that believeth on him is not condemned: but he that believeth not is condemned already, because he hath not believed in the name of the only begotten Son of God."
+    },
+    {
+     "v": 19,
+     "t": "And this is the condemnation, that light is come into the world, and men loved darkness rather than light, because their deeds were evil."
+    },
+    {
+     "v": 20,
+     "t": "For every one that doeth evil hateth the light, neither cometh to the light, lest his deeds should be reproved."
+    },
+    {
+     "v": 21,
+     "t": "But he that doeth truth cometh to the light, that his deeds may be made manifest, that they are wrought in God."
+    },
+    {
+     "v": 22,
+     "t": "After these things came Jesus and his disciples into the land of Judaea; and there he tarried with them, and baptized."
+    },
+    {
+     "v": 23,
+     "t": "And John also was baptizing in Aenon near to Salim, because there was much water there: and they came, and were baptized."
+    },
+    {
+     "v": 24,
+     "t": "For John was not yet cast into prison."
+    },
+    {
+     "v": 25,
+     "t": "Then there arose a question between some of John’s disciples and the Jews about purifying."
+    },
+    {
+     "v": 26,
+     "t": "And they came unto John, and said unto him, Rabbi, he that was with thee beyond Jordan, to whom thou barest witness, behold, the same baptizeth, and all men come to him."
+    },
+    {
+     "v": 27,
+     "t": "John answered and said, A man can receive nothing, except it be given him from heaven."
+    },
+    {
+     "v": 28,
+     "t": "Ye yourselves bear me witness, that I said, I am not the Christ, but that I am sent before him."
+    },
+    {
+     "v": 29,
+     "t": "He that hath the bride is the bridegroom: but the friend of the bridegroom, which standeth and heareth him, rejoiceth greatly because of the bridegroom’s voice: this my joy therefore is fulfilled."
+    },
+    {
+     "v": 30,
+     "t": "He must increase, but I must decrease."
+    },
+    {
+     "v": 31,
+     "t": "He that cometh from above is above all: he that is of the earth is earthly, and speaketh of the earth: he that cometh from heaven is above all."
+    },
+    {
+     "v": 32,
+     "t": "And what he hath seen and heard, that he testifieth; and no man receiveth his testimony."
+    },
+    {
+     "v": 33,
+     "t": "He that hath received his testimony hath set to his seal that God is true."
+    },
+    {
+     "v": 34,
+     "t": "For he whom God hath sent speaketh the words of God: for God giveth not the Spirit by measure unto him."
+    },
+    {
+     "v": 35,
+     "t": "The Father loveth the Son, and hath given all things into his hand."
+    },
+    {
+     "v": 36,
+     "t": "He that believeth on the Son hath everlasting life: and he that believeth not the Son shall not see life; but the wrath of God abideth on him."
+    }
+   ]
+  },
+  "Proverbs": {
+   "4": [
+    {
+     "v": 1,
+     "t": "Hear, ye children, the instruction of a father, and attend to know understanding."
+    },
+    {
+     "v": 2,
+     "t": "For I give you good doctrine, forsake ye not my law."
+    },
+    {
+     "v": 3,
+     "t": "For I was my father’s son, tender and only beloved in the sight of my mother."
+    },
+    {
+     "v": 4,
+     "t": "He taught me also, and said unto me, Let thine heart retain my words: keep my commandments, and live."
+    },
+    {
+     "v": 5,
+     "t": "Get wisdom, get understanding: forget it not; neither decline from the words of my mouth."
+    },
+    {
+     "v": 6,
+     "t": "Forsake her not, and she shall preserve thee: love her, and she shall keep thee."
+    },
+    {
+     "v": 7,
+     "t": "Wisdom is the principal thing; therefore get wisdom: and with all thy getting get understanding."
+    },
+    {
+     "v": 8,
+     "t": "Exalt her, and she shall promote thee: she shall bring thee to honour, when thou dost embrace her."
+    },
+    {
+     "v": 9,
+     "t": "She shall give to thine head an ornament of grace: a crown of glory shall she deliver to thee."
+    },
+    {
+     "v": 10,
+     "t": "Hear, O my son, and receive my sayings; and the years of thy life shall be many."
+    },
+    {
+     "v": 11,
+     "t": "I have taught thee in the way of wisdom; I have led thee in right paths."
+    },
+    {
+     "v": 12,
+     "t": "When thou goest, thy steps shall not be straitened; and when thou runnest, thou shalt not stumble."
+    },
+    {
+     "v": 13,
+     "t": "Take fast hold of instruction; let her not go: keep her; for she is thy life."
+    },
+    {
+     "v": 14,
+     "t": "Enter not into the path of the wicked, and go not in the way of evil men."
+    },
+    {
+     "v": 15,
+     "t": "Avoid it, pass not by it, turn from it, and pass away."
+    },
+    {
+     "v": 16,
+     "t": "For they sleep not, except they have done mischief; and their sleep is taken away, unless they cause some to fall."
+    },
+    {
+     "v": 17,
+     "t": "For they eat the bread of wickedness, and drink the wine of violence."
+    },
+    {
+     "v": 18,
+     "t": "But the path of the just is as the shining light, that shineth more and more unto the perfect day."
+    },
+    {
+     "v": 19,
+     "t": "The way of the wicked is as darkness: they know not at what they stumble."
+    },
+    {
+     "v": 20,
+     "t": "My son, attend to my words; incline thine ear unto my sayings."
+    },
+    {
+     "v": 21,
+     "t": "Let them not depart from thine eyes; keep them in the midst of thine heart."
+    },
+    {
+     "v": 22,
+     "t": "For they are life unto those that find them, and health to all their flesh."
+    },
+    {
+     "v": 23,
+     "t": "Keep thy heart with all diligence; for out of it are the issues of life."
+    },
+    {
+     "v": 24,
+     "t": "Put away from thee a froward mouth, and perverse lips put far from thee."
+    },
+    {
+     "v": 25,
+     "t": "Let thine eyes look right on, and let thine eyelids look straight before thee."
+    },
+    {
+     "v": 26,
+     "t": "Ponder the path of thy feet, and let all thy ways be established."
+    },
+    {
+     "v": 27,
+     "t": "Turn not to the right hand nor to the left: remove thy foot from evil."
+    }
+   ]
+  },
+  "Hebrews": {
+   "2": [
+    {
+     "v": 1,
+     "t": "Therefore we ought to give the more earnest heed to the things which we have heard, lest at any time we should let them slip."
+    },
+    {
+     "v": 2,
+     "t": "For if the word spoken by angels was stedfast, and every transgression and disobedience received a just recompence of reward;"
+    },
+    {
+     "v": 3,
+     "t": "How shall we escape, if we neglect so great salvation; which at the first began to be spoken by the Lord, and was confirmed unto us by them that heard him;"
+    },
+    {
+     "v": 4,
+     "t": "God also bearing them witness, both with signs and wonders, and with divers miracles, and gifts of the Holy Ghost, according to his own will?"
+    },
+    {
+     "v": 5,
+     "t": "For unto the angels hath he not put in subjection the world to come, whereof we speak."
+    },
+    {
+     "v": 6,
+     "t": "But one in a certain place testified, saying, What is man, that thou art mindful of him? or the son of man, that thou visitest him?"
+    },
+    {
+     "v": 7,
+     "t": "Thou madest him a little lower than the angels; thou crownedst him with glory and honour, and didst set him over the works of thy hands:"
+    },
+    {
+     "v": 8,
+     "t": "Thou hast put all things in subjection under his feet. For in that he put all in subjection under him, he left nothing that is not put under him. But now we see not yet all things put under him."
+    },
+    {
+     "v": 9,
+     "t": "But we see Jesus, who was made a little lower than the angels for the suffering of death, crowned with glory and honour; that he by the grace of God should taste death for every man."
+    },
+    {
+     "v": 10,
+     "t": "For it became him, for whom are all things, and by whom are all things, in bringing many sons unto glory, to make the captain of their salvation perfect through sufferings."
+    },
+    {
+     "v": 11,
+     "t": "For both he that sanctifieth and they who are sanctified are all of one: for which cause he is not ashamed to call them brethren,"
+    },
+    {
+     "v": 12,
+     "t": "Saying, I will declare thy name unto my brethren, in the midst of the church will I sing praise unto thee."
+    },
+    {
+     "v": 13,
+     "t": "And again, I will put my trust in him. And again, Behold I and the children which God hath given me."
+    },
+    {
+     "v": 14,
+     "t": "Forasmuch then as the children are partakers of flesh and blood, he also himself likewise took part of the same; that through death he might destroy him that had the power of death, that is, the devil;"
+    },
+    {
+     "v": 15,
+     "t": "And deliver them who through fear of death were all their lifetime subject to bondage."
+    },
+    {
+     "v": 16,
+     "t": "For verily he took not on him the nature of angels; but he took on him the seed of Abraham."
+    },
+    {
+     "v": 17,
+     "t": "Wherefore in all things it behoved him to be made like unto his brethren, that he might be a merciful and faithful high priest in things pertaining to God, to make reconciliation for the sins of the people."
+    },
+    {
+     "v": 18,
+     "t": "For in that he himself hath suffered being tempted, he is able to succour them that are tempted."
+    }
+   ]
+  },
+  "Romans": {
+   "8": [
+    {
+     "v": 1,
+     "t": "There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit."
+    },
+    {
+     "v": 2,
+     "t": "For the law of the Spirit of life in Christ Jesus hath made me free from the law of sin and death."
+    },
+    {
+     "v": 3,
+     "t": "For what the law could not do, in that it was weak through the flesh, God sending his own Son in the likeness of sinful flesh, and for sin, condemned sin in the flesh:"
+    },
+    {
+     "v": 4,
+     "t": "That the righteousness of the law might be fulfilled in us, who walk not after the flesh, but after the Spirit."
+    },
+    {
+     "v": 5,
+     "t": "For they that are after the flesh do mind the things of the flesh; but they that are after the Spirit the things of the Spirit."
+    },
+    {
+     "v": 6,
+     "t": "For to be carnally minded is death; but to be spiritually minded is life and peace."
+    },
+    {
+     "v": 7,
+     "t": "Because the carnal mind is enmity against God: for it is not subject to the law of God, neither indeed can be."
+    },
+    {
+     "v": 8,
+     "t": "So then they that are in the flesh cannot please God."
+    },
+    {
+     "v": 9,
+     "t": "But ye are not in the flesh, but in the Spirit, if so be that the Spirit of God dwell in you. Now if any man have not the Spirit of Christ, he is none of his."
+    },
+    {
+     "v": 10,
+     "t": "And if Christ be in you, the body is dead because of sin; but the Spirit is life because of righteousness."
+    },
+    {
+     "v": 11,
+     "t": "But if the Spirit of him that raised up Jesus from the dead dwell in you, he that raised up Christ from the dead shall also quicken your mortal bodies by his Spirit that dwelleth in you."
+    },
+    {
+     "v": 12,
+     "t": "Therefore, brethren, we are debtors, not to the flesh, to live after the flesh."
+    },
+    {
+     "v": 13,
+     "t": "For if ye live after the flesh, ye shall die: but if ye through the Spirit do mortify the deeds of the body, ye shall live."
+    },
+    {
+     "v": 14,
+     "t": "For as many as are led by the Spirit of God, they are the sons of God."
+    },
+    {
+     "v": 15,
+     "t": "For ye have not received the spirit of bondage again to fear; but ye have received the Spirit of adoption, whereby we cry, Abba, Father."
+    },
+    {
+     "v": 16,
+     "t": "The Spirit itself beareth witness with our spirit, that we are the children of God:"
+    },
+    {
+     "v": 17,
+     "t": "And if children, then heirs; heirs of God, and joint-heirs with Christ; if so be that we suffer with him, that we may be also glorified together."
+    },
+    {
+     "v": 18,
+     "t": "For I reckon that the sufferings of this present time are not worthy to be compared with the glory which shall be revealed in us."
+    },
+    {
+     "v": 19,
+     "t": "For the earnest expectation of the creature waiteth for the manifestation of the sons of God."
+    },
+    {
+     "v": 20,
+     "t": "For the creature was made subject to vanity, not willingly, but by reason of him who hath subjected the same in hope,"
+    },
+    {
+     "v": 21,
+     "t": "Because the creature itself also shall be delivered from the bondage of corruption into the glorious liberty of the children of God."
+    },
+    {
+     "v": 22,
+     "t": "For we know that the whole creation groaneth and travaileth in pain together until now."
+    },
+    {
+     "v": 23,
+     "t": "And not only they, but ourselves also, which have the firstfruits of the Spirit, even we ourselves groan within ourselves, waiting for the adoption, to wit, the redemption of our body."
+    },
+    {
+     "v": 24,
+     "t": "For we are saved by hope: but hope that is seen is not hope: for what a man seeth, why doth he yet hope for?"
+    },
+    {
+     "v": 25,
+     "t": "But if we hope for that we see not, then do we with patience wait for it."
+    },
+    {
+     "v": 26,
+     "t": "Likewise the Spirit also helpeth our infirmities: for we know not what we should pray for as we ought: but the Spirit itself maketh intercession for us with groanings which cannot be uttered."
+    },
+    {
+     "v": 27,
+     "t": "And he that searcheth the hearts knoweth what is the mind of the Spirit, because he maketh intercession for the saints according to the will of God."
+    },
+    {
+     "v": 28,
+     "t": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."
+    },
+    {
+     "v": 29,
+     "t": "For whom he did foreknow, he also did predestinate to be conformed to the image of his Son, that he might be the firstborn among many brethren."
+    },
+    {
+     "v": 30,
+     "t": "Moreover whom he did predestinate, them he also called: and whom he called, them he also justified: and whom he justified, them he also glorified."
+    },
+    {
+     "v": 31,
+     "t": "What shall we then say to these things? If God be for us, who can be against us?"
+    },
+    {
+     "v": 32,
+     "t": "He that spared not his own Son, but delivered him up for us all, how shall he not with him also freely give us all things?"
+    },
+    {
+     "v": 33,
+     "t": "Who shall lay any thing to the charge of God’s elect? It is God that justifieth."
+    },
+    {
+     "v": 34,
+     "t": "Who is he that condemneth? It is Christ that died, yea rather, that is risen again, who is even at the right hand of God, who also maketh intercession for us."
+    },
+    {
+     "v": 35,
+     "t": "Who shall separate us from the love of Christ? shall tribulation, or distress, or persecution, or famine, or nakedness, or peril, or sword?"
+    },
+    {
+     "v": 36,
+     "t": "As it is written, For thy sake we are killed all the day long; we are accounted as sheep for the slaughter."
+    },
+    {
+     "v": 37,
+     "t": "Nay, in all these things we are more than conquerors through him that loved us."
+    },
+    {
+     "v": 38,
+     "t": "For I am persuaded, that neither death, nor life, nor angels, nor principalities, nor powers, nor things present, nor things to come,"
+    },
+    {
+     "v": 39,
+     "t": "Nor height, nor depth, nor any other creature, shall be able to separate us from the love of God, which is in Christ Jesus our Lord."
+    }
+   ]
+  }
+ },
+ "WEB": {
+  "Psalms": {
+   "23": [
+    {
+     "v": 1,
+     "t": "Yahweh is my shepherd: I shall lack nothing."
+    },
+    {
+     "v": 2,
+     "t": "He makes me lie down in green pastures. He leads me beside still waters."
+    },
+    {
+     "v": 3,
+     "t": "He restores my soul. He guides me in the paths of righteousness for his name’s sake."
+    },
+    {
+     "v": 4,
+     "t": "Even though I walk through the valley of the shadow of death, I will fear no evil, for you are with me. Your rod and your staff, they comfort me."
+    },
+    {
+     "v": 5,
+     "t": "You prepare a table before me in the presence of my enemies. You anoint my head with oil. My cup runs over."
+    },
+    {
+     "v": 6,
+     "t": "Surely goodness and loving kindness shall follow me all the days of my life, and I will dwell in Yahweh’s house forever."
+    }
+   ]
+  },
+  "John": {
+   "3": [
+    {
+     "v": 1,
+     "t": "Now there was a man of the Pharisees named Nicodemus, a ruler of the Jews."
+    },
+    {
+     "v": 2,
+     "t": "The same came to him by night, and said to him, “Rabbi, we know that you are a teacher come from God, for no one can do these signs that you do, unless God is with him.”"
+    },
+    {
+     "v": 3,
+     "t": "Jesus answered him, “Most certainly, I tell you, unless one is born anew, he can’t see God’s Kingdom.”"
+    },
+    {
+     "v": 4,
+     "t": "Nicodemus said to him, “How can a man be born when he is old? Can he enter a second time into his mother’s womb, and be born?”"
+    },
+    {
+     "v": 5,
+     "t": "Jesus answered, “Most certainly I tell you, unless one is born of water and spirit, he can’t enter into God’s Kingdom."
+    },
+    {
+     "v": 6,
+     "t": "That which is born of the flesh is flesh. That which is born of the Spirit is spirit."
+    },
+    {
+     "v": 7,
+     "t": "Don’t marvel that I said to you, ‘You must be born anew.’"
+    },
+    {
+     "v": 8,
+     "t": "The wind blows where it wants to, and you hear its sound, but don’t know where it comes from and where it is going. So is everyone who is born of the Spirit.”"
+    },
+    {
+     "v": 9,
+     "t": "Nicodemus answered him, “How can these things be?”"
+    },
+    {
+     "v": 10,
+     "t": "Jesus answered him, “Are you the teacher of Israel, and don’t understand these things?"
+    },
+    {
+     "v": 11,
+     "t": "Most certainly I tell you, we speak that which we know, and testify of that which we have seen, and you don’t receive our witness."
+    },
+    {
+     "v": 12,
+     "t": "If I told you earthly things and you don’t believe, how will you believe if I tell you heavenly things?"
+    },
+    {
+     "v": 13,
+     "t": "No one has ascended into heaven, but he who descended out of heaven, the Son of Man, who is in heaven."
+    },
+    {
+     "v": 14,
+     "t": "As Moses lifted up the serpent in the wilderness, even so must the Son of Man be lifted up,"
+    },
+    {
+     "v": 15,
+     "t": "that whoever believes in him should not perish, but have eternal life."
+    },
+    {
+     "v": 16,
+     "t": "For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life."
+    },
+    {
+     "v": 17,
+     "t": "For God didn’t send his Son into the world to judge the world, but that the world should be saved through him."
+    },
+    {
+     "v": 18,
+     "t": "He who believes in him is not judged. He who doesn’t believe has been judged already, because he has not believed in the name of the one and only Son of God."
+    },
+    {
+     "v": 19,
+     "t": "This is the judgment, that the light has come into the world, and men loved the darkness rather than the light; for their works were evil."
+    },
+    {
+     "v": 20,
+     "t": "For everyone who does evil hates the light, and doesn’t come to the light, lest his works would be exposed."
+    },
+    {
+     "v": 21,
+     "t": "But he who does the truth comes to the light, that his works may be revealed, that they have been done in God.”"
+    },
+    {
+     "v": 22,
+     "t": "After these things, Jesus came with his disciples into the land of Judea. He stayed there with them, and baptized."
+    },
+    {
+     "v": 23,
+     "t": "John also was baptizing in Enon near Salim, because there was much water there. They came, and were baptized."
+    },
+    {
+     "v": 24,
+     "t": "For John was not yet thrown into prison."
+    },
+    {
+     "v": 25,
+     "t": "There arose therefore a questioning on the part of John’s disciples with some Jews about purification."
+    },
+    {
+     "v": 26,
+     "t": "They came to John, and said to him, “Rabbi, he who was with you beyond the Jordan, to whom you have testified, behold, the same baptizes, and everyone is coming to him.”"
+    },
+    {
+     "v": 27,
+     "t": "John answered, “A man can receive nothing, unless it has been given him from heaven."
+    },
+    {
+     "v": 28,
+     "t": "You yourselves testify that I said, ‘I am not the Christ,’ but, ‘I have been sent before him.’"
+    },
+    {
+     "v": 29,
+     "t": "He who has the bride is the bridegroom; but the friend of the bridegroom, who stands and hears him, rejoices greatly because of the bridegroom’s voice. This, my joy, therefore is made full."
+    },
+    {
+     "v": 30,
+     "t": "He must increase, but I must decrease."
+    },
+    {
+     "v": 31,
+     "t": "He who comes from above is above all. He who is from the earth belongs to the earth, and speaks of the earth. He who comes from heaven is above all."
+    },
+    {
+     "v": 32,
+     "t": "What he has seen and heard, of that he testifies; and no one receives his witness."
+    },
+    {
+     "v": 33,
+     "t": "He who has received his witness has set his seal to this, that God is true."
+    },
+    {
+     "v": 34,
+     "t": "For he whom God has sent speaks the words of God; for God gives the Spirit without measure."
+    },
+    {
+     "v": 35,
+     "t": "The Father loves the Son, and has given all things into his hand."
+    },
+    {
+     "v": 36,
+     "t": "One who believes in the Son has eternal life, but one who disobeys the Son won’t see life, but the wrath of God remains on him.”"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,107 @@
+/* Faith Note — design tokens
+   Navy-and-gold study desk. Dark is the reference theme; light is a warm paper variant. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ground and surfaces */
+  --bg: #08132a;
+  --bg-elev: #0d1b36;
+  --bg-elev-2: #132445;
+  --bg-inset: #060f22;
+  --bg-scrim: rgba(3, 8, 20, 0.66);
+
+  /* lines */
+  --line: rgba(214, 226, 255, 0.1);
+  --line-strong: rgba(214, 226, 255, 0.2);
+
+  /* text */
+  --text: #f3f1ea;
+  --text-2: #b9c2d6;
+  --text-3: #8d99b3;
+  --text-inverse: #08132a;
+
+  /* gold — one accent, doing real jobs */
+  --gold: #d9b25f;
+  --gold-strong: #e8c77c;
+  --gold-ink: #1a1406;
+  --gold-soft: rgba(217, 178, 95, 0.12);
+  --gold-line: rgba(217, 178, 95, 0.38);
+
+  /* status */
+  --ok: #7fd1a8;
+  --ok-soft: rgba(127, 209, 168, 0.14);
+  --danger: #f08a7e;
+  --danger-soft: rgba(240, 138, 126, 0.12);
+  --info: #8fb4f5;
+
+  /* highlight tints (verse marks) */
+  --hl-gold: rgba(217, 178, 95, 0.26);
+  --hl-green: rgba(127, 209, 168, 0.24);
+  --hl-blue: rgba(143, 180, 245, 0.26);
+  --hl-rose: rgba(240, 150, 180, 0.24);
+
+  /* elevation — only for things that float above content */
+  --shadow-sheet: 0 -18px 50px rgba(2, 8, 20, 0.5);
+  --shadow-toast: 0 10px 30px rgba(2, 8, 20, 0.45);
+
+  --focus: #f0d08a;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f5f2ea;
+  --bg-elev: #ffffff;
+  --bg-elev-2: #fbf9f3;
+  --bg-inset: #ebe6d9;
+  --bg-scrim: rgba(11, 27, 51, 0.42);
+
+  --line: rgba(11, 27, 51, 0.12);
+  --line-strong: rgba(11, 27, 51, 0.24);
+
+  --text: #0b1b33;
+  --text-2: #44526b;
+  --text-3: #5b6980;
+  --text-inverse: #f7f5ef;
+
+  --gold: #86601a;
+  --gold-strong: #6a4b10;
+  --gold-ink: #ffffff;
+  --gold-soft: rgba(134, 96, 26, 0.1);
+  --gold-line: rgba(134, 96, 26, 0.4);
+
+  --ok: #1f7a52;
+  --ok-soft: rgba(31, 122, 82, 0.12);
+  --danger: #b03a2e;
+  --danger-soft: rgba(176, 58, 46, 0.1);
+  --info: #2c5aa0;
+
+  --hl-gold: rgba(217, 178, 95, 0.42);
+  --hl-green: rgba(127, 209, 168, 0.45);
+  --hl-blue: rgba(143, 180, 245, 0.45);
+  --hl-rose: rgba(240, 150, 180, 0.42);
+
+  --shadow-sheet: 0 -18px 50px rgba(11, 27, 51, 0.18);
+  --shadow-toast: 0 10px 30px rgba(11, 27, 51, 0.18);
+
+  --focus: #8a6418;
+}
+
+:root {
+  --font-ui: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  --nav-h: 64px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,0 +1,34 @@
+# Faith Note — planning workspace
+
+Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
+
+| Path | What it is |
+|---|---|
+| `apps/web/` | **New React 19 + TypeScript + Vite front-end** (Phase 1 shell + Phase 2 data layer: Dexie, legacy migration, local-first sync, auth, notes parity). Run `npm run dev` inside it. |
+| `supabase/` | Phase 2 SQL migration (sync tables, triggers, RLS, storage, `delete_my_account`), pgTAP RLS tests and apply/verify steps. See `supabase/README.md`. |
+| `PRODUCT.md` | Product truth captured for design work (impeccable init schema). |
+| `DESIGN.md` | Navy-and-gold design system: tokens, type, layout, components, known gaps. |
+| `baseline/` | The zip your friend sent, extracted untouched (index.html v13, sw.js, manifest, `_headers`, icons). Reference only — do not edit. |
+| `docs/01-audit.md` | Audit of the existing app: what it does, how it is built, every data store that must be preserved, findings by severity, what is good. |
+| `docs/02-architecture.md` | Target architecture: tech decisions and why, local data model, migration, sync protocol, Supabase schema + RLS, Cloudflare Worker API, quotas, cost numbers, Bible data plan, PWA/offline, testing. |
+| `docs/03-roadmap.md` | Phased roadmap with exit criteria, acceptance-criteria mapping, decisions needed, expansion ideas. |
+| `architecture.html` | One-page visual architecture diagram + summary cards (open in a browser). |
+
+## Key facts found in the audit (2026-12-26)
+
+- The app is one 139 KB `index.html` with 13 layers of monkey-patching (51 wrapper
+  chains, 40+ functions redefined 2–10 times). The live site is 75 KB — older than the
+  zip, so the zip contains v10–v13 features not yet deployed.
+- Data lives in localStorage key `fn` (one JSON blob), 28 localStorage keys in total,
+  IndexedDB `fnbible` (`b` = Bible downloads, `att` = attachments), and Supabase tables
+  `profiles, notes, verses, prayers, tasks, marks, contact_requests, referrals` +
+  storage bucket `attachments` + RPC `delete_my_account`.
+- `_headers` sets `Permissions-Policy: microphone=()` — this **blocks Smart Notes on the
+  deployed site** until changed to `microphone=(self)`.
+- Sync does `select('*')` on 5 tables with no user filter or pagination (1,000-row cap,
+  full download every 30 s), last-write-wins without conflict copies.
+- Cloudflare's `@cf/meta/llama-3.2-3b-instruct` (the brief's candidate) is deprecated and
+  no longer in the Workers AI catalogue; use `@cf/qwen/qwen3-30b-a3b-fp8` (same price,
+  stronger) or `@cf/meta/llama-3.1-8b-instruct-fp8-fast`.
+- Workers AI free tier = 10,000 neurons/day ≈ 3 full 45-minute sermons with live analysis
+  per day across all users; $5/month Workers Paid ≈ 130 sermons/month.

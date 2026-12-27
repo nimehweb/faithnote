@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FaithNotes</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4d3a"><link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f7f1e3;--card:#fffdf8;--tx:#2a2a22;--mu:#7a7766;--g:#1f4d3a;--gt:#fff;--au:#b8923a;--ln:#e6dcc4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121c17;--card:#1b2a23;--tx:#efe9d8;--mu:#a29f8c;--g:#5fa07f;--gt:#0f1712;--au:#d4ae5c;--ln:#2c3d34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121c17;--card:#1b2a23;--tx:#efe9d8;--mu:#a29f8c;--g:#5fa07f;--gt:#0f1712;--au:#d4ae5c;--ln:#2c3d34;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 Georgia,'Times New Roman',serif;padding:16px 16px 90px;max-width:640px;margin:0 auto;transition:background .3s}
+h1{font-size:26px;margin:4px 0 2px;color:var(--g)}
+h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--au);margin:22px 0 8px;font-weight:600}
+.sub{color:var(--mu);font-size:14px;margin:0 0 14px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:8px 0}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card b{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.row>b{min-width:0}.card small{color:var(--mu)}.auto{min-height:0;overflow:hidden;resize:none}#toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--g);color:var(--gt);padding:12px 14px;border-radius:12px;z-index:20;display:none}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:4px 0}
+textarea{min-height:46vh;resize:vertical;line-height:1.6}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--au);border-color:transparent}
+.ln{border:0;border-bottom:1px solid var(--ln);border-radius:0;margin:0;background:transparent}
+button{font:inherit;font-size:15px;border:0;border-radius:10px;padding:10px 16px;background:var(--g);color:var(--gt);cursor:pointer}
+button.o{background:transparent;color:var(--g);border:1px solid var(--g)}
+button.x{background:transparent;color:var(--mu);padding:4px 8px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1}
+.chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--au);color:#1a1a14;cursor:pointer}
+.done{text-decoration:line-through;color:var(--mu)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:center}
+nav a{flex:1;max-width:110px;text-align:center;font-size:12px;color:var(--mu);text-decoration:none;padding:6px 0}
+nav a.on{color:var(--g);font-weight:700}
+nav a span{display:block;font-size:20px}
+.empty{color:var(--mu);font-style:italic;font-size:14px}
+
+#app.go>*{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+.up{animation:up .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes glow{50%{box-shadow:0 0 0 16px rgba(184,146,58,.14)}}
+button{transition:transform .15s,opacity .2s}button:active{transform:scale(.95)}
+.auth{text-align:center;padding-top:8vh}
+.logo{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:var(--g);color:var(--gt);display:grid;place-items:center;font-size:40px;animation:float 3.5s ease-in-out infinite,glow 3.5s ease-in-out infinite}
+textarea.ruled{line-height:32px;padding-top:6px;background-image:repeating-linear-gradient(transparent,transparent 31px,var(--ln) 31px,var(--ln) 32px);background-attachment:local}
+.verse{background:var(--card);border:1px solid var(--ln);border-left:4px solid var(--au);border-radius:14px;padding:14px 16px;margin:10px 0}
+.verse small{color:var(--au);letter-spacing:.08em;font-size:11px}.verse p{font-style:italic;font-size:17px;margin:6px 0}.verse b{color:var(--g)}.verse button{display:block;margin-top:8px;padding:6px 12px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.stats div{background:var(--card);border:1px solid var(--ln);border-radius:12px;text-align:center;padding:8px 0;font-size:12px;color:var(--mu)}.stats b{display:block;font-size:20px;color:var(--g)}
+#nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:15;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#nav a{flex:1;max-width:90px;text-align:center;font-size:11px;color:var(--mu);text-decoration:none;padding:4px 0}
+#nav a.on{color:var(--g);font-weight:700}#nav a span{display:block;font-size:19px}
+#nav.sink{transform:translateY(100%)}
+#tabh{position:absolute;left:50%;top:-26px;margin-left:-26px;width:52px;height:26px;padding:0;border-radius:14px 14px 0 0;font-size:16px;background:var(--card);color:var(--g);border:1px solid var(--ln);border-bottom:0}
+#vt{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:16;display:none;transition:bottom .35s}
+#nav.sink~#vt{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#vt.on{display:block}.vtb{max-width:640px;margin:0 auto 0;background:var(--card);border:1px solid var(--ln);border-radius:16px 16px 0 0;padding:10px 12px;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+.dot{width:34px;height:34px;border-radius:50%;padding:0;flex:none;border:2px solid var(--card)}
+.bbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}.bbar .row{margin:4px 0}
+.vs{padding:6px 8px;border-radius:8px;line-height:1.75;font-size:18px}.vs.sel{outline:2px solid var(--au)}.vs sup{color:var(--au);font-weight:700;font-size:11px}.w{color:var(--mu);font-size:15px}.mn{font-size:13px;color:var(--g)}
+.h-y{background:rgba(255,213,0,.38)}.h-g{background:rgba(76,194,122,.32)}.h-b{background:rgba(90,155,255,.3)}.h-p{background:rgba(255,120,170,.3)}
+mark{background:rgba(255,213,0,.4);color:inherit;border-radius:3px}
+.rt{min-height:46vh;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--card);line-height:1.6;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.rt:focus{outline:2px solid var(--au)}.rt:empty:before{content:attr(data-ph);color:var(--mu)}
+.rt.ruled{min-height:44px;line-height:32px;padding-top:6px;background-image:repeating-linear-gradient(transparent,transparent 31px,var(--ln) 31px,var(--ln) 32px);background-attachment:local}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0}.tb button{padding:6px 12px;font-size:14px;background:var(--card);color:var(--tx);border:1px solid var(--ln)}
+.avi{width:100%;height:100%;border-radius:50%;object-fit:cover}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.jmp{background:rgba(184,146,58,.22);border-left:3px solid var(--au)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip2{background:var(--card);border:1px solid var(--au);color:var(--g);border-radius:99px;padding:4px 12px;font-size:14px;cursor:pointer}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+#rm{position:fixed;inset:0;background:rgba(10,20,15,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:30;animation:fade .3s}
+.rbox{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:20px;width:min(92vw,360px);text-align:center;animation:pop .35s cubic-bezier(.34,1.56,.64,1) both}
+.stars span{font-size:38px;cursor:pointer;color:var(--ln);transition:transform .15s,color .15s;padding:0 2px}.stars span.on{color:var(--au);transform:scale(1.15)}
+#toast{z-index:40}
+#lk{position:fixed;inset:0;background:var(--bg);color:var(--tx);z-index:60;overflow:auto;animation:fade .25s}
+#nav a{font-size:10px;padding:4px 0}#nav a span{font-size:18px}
+
+body{background:radial-gradient(900px 360px at 50% -120px,rgba(184,146,58,.12),transparent),var(--bg)}
+.card{border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.10)}
+h1{letter-spacing:.2px}
+.hl{display:flex;gap:12px;align-items:center;min-width:0}
+.av{width:46px;height:46px;border-radius:50%;padding:0;flex:none;font-size:22px;background:var(--card);color:var(--g);border:2px solid var(--au);overflow:hidden;display:grid;place-items:center}
+.av img{width:100%;height:100%;object-fit:cover}
+#nav{overflow:visible;align-items:flex-end;padding-top:8px}
+#nav a{max-width:96px}
+#nav a.bb{position:relative;margin-top:-34px;font-weight:700;color:var(--au);font-size:11px}
+#nav a.bb i{display:grid;place-items:center;width:70px;height:70px;margin:0 auto 3px;border-radius:50%;background:linear-gradient(145deg,#e0bd63,#a47f27);color:#1a1405;box-shadow:0 8px 22px rgba(0,0,0,.4),0 0 0 6px var(--bg);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#nav a.bb.on i{transform:scale(1.08);box-shadow:0 8px 26px rgba(212,174,92,.45),0 0 0 6px var(--bg)}
+#nav.sink a.bb{visibility:hidden}
+.rt table{border-collapse:collapse;width:100%;margin:8px 0}.rt td,.rt th{border:1px solid var(--ln);padding:6px 8px;min-width:56px;vertical-align:top}
+.rt h3{font-size:1.25em;margin:.6em 0 .2em;color:var(--g)}
+.cb{display:inline-block;width:20px;height:20px;border:2px solid var(--au);border-radius:6px;margin-right:8px;vertical-align:-4px;cursor:pointer}
+.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:'✓';color:var(--gt);font-size:14px;display:block;text-align:center;line-height:16px}
+.ck.done{text-decoration:line-through;color:var(--mu)}
+.tb select{width:auto;margin:0;padding:6px 8px;font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.ai{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:6px;font-size:12px;position:relative;overflow-wrap:anywhere}
+.ai .at{height:90px;display:grid;place-items:center;overflow:hidden;border-radius:8px;cursor:pointer;background:var(--bg);font-size:28px}
+.ai img{width:100%;height:100%;object-fit:cover}
+.ai .x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.5);color:#fff;border-radius:50%;width:24px;height:24px;padding:0}
+#dw{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#dw canvas{flex:1;width:100%;min-height:0;background:#fffdf8;border:1px solid var(--ln);border-radius:12px;touch-action:none}
+#dw .row{margin:0}.sw{width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:3px solid var(--card)}.sw.on{outline:2px solid var(--au)}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:55;display:grid;place-items:center}#lb img{max-width:96vw;max-height:90vh}
+.sv{color:var(--mu);font-size:13px;margin-right:6px}
+#pp{position:fixed;inset:0;background:rgba(10,20,15,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:30;animation:fade .3s}
+
+.hr{display:flex;gap:4px;align-items:center;flex:none}
+.av{width:40px;height:40px;font-size:19px}
+.stk{width:44px;height:44px;border-radius:50%;padding:0;flex:none;background:var(--card);color:var(--mu);border:2px solid var(--ln);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1}
+.stk span{font-size:15px;filter:grayscale(1);opacity:.6}.stk.on{border-color:var(--au);color:var(--au)}.stk.on span{filter:none;opacity:1}
+.sdots{display:flex;justify-content:center;gap:10px;margin:8px 0}.sd{text-align:center}.sd span{display:block;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln);margin:0 auto 2px}.sd span.on{background:var(--au);border-color:var(--au)}
+.rbox{max-height:88vh;overflow:auto}
+.bar{height:8px;background:var(--ln);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--au)}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.days button{width:40px;height:40px;padding:0;border-radius:50%}
+[data-sw]{touch-action:pan-y}
+</style></head><body>
+<div id="app"></div>
+<div id="nav"></div><div id="vt"></div>
+<script>
+var S={notes:[],verses:[],prayers:[],tasks:[]},cur=null;
+try{var r=localStorage.getItem('fn');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+var persist=function(){try{localStorage.setItem('fn',JSON.stringify(S))}catch(e){}};var save=function(){persist();schedSync()};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)};
+var iso=function(){return new Date().toISOString().slice(0,10)};
+var $=function(i){return document.getElementById(i)};
+var TABS=[['home','⌂','Home'],['notes','✎','Notes'],['verses','❝','Verses'],['prayer','✦','Prayer'],['todo','✓','To-do']];
+try{var th=localStorage.getItem('fnt');if(th)document.documentElement.dataset.theme=th}catch(e){}
+function theme(){var d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';try{localStorage.setItem('fnt',d.dataset.theme)}catch(e){}}
+function head(t,s){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+s+' <small id="st" onclick="location.hash=\'me\'" style="cursor:pointer">'+stat+'</small></p></div><div style="white-space:nowrap"><button class="x" onclick="theme()" title="Light or dark">◐</button></div></div>'}
+function noteCard(n){return '<div class="card" onclick="location.hash=\'note-'+n.id+'\'"><b>'+esc(n.title||'Untitled note')+'</b><small>'+esc(n.church||'Church')+' · '+esc(n.date)+(n.preacher?' · '+esc(n.preacher):'')+'</small></div>'}
+function home(){
+  var d=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  var h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  var tasks=S.tasks.filter(function(t){return!t.done}).slice(0,3),pr=S.prayers.filter(function(p){return p.status==='ongoing'}).length;
+  return head(g,d)+'<div class="row"><input id="q" placeholder="Start a new note…" onkeydown="if(event.key===\'Enter\')quick()"><button onclick="quick()">Write</button></div>'
+  +'<h2>Recent church notes</h2>'+(S.notes.slice(0,3).map(noteCard).join('')||'<p class="empty">No notes yet. Start writing above.</p>')
+  +'<h2>Today’s tasks</h2>'+(tasks.map(function(t){return '<div class="card">'+esc(t.title)+'</div>'}).join('')||'<p class="empty">Nothing pending.</p>')
+  +'<h2>Prayer</h2><div class="card"><b>'+pr+' ongoing prayer request'+(pr===1?'':'s')+'</b></div>'+INSTALL}
+function quick(){var q=$('q'),v=q?q.value.trim():'';var n={id:uid(),title:v,church:'',preacher:'',date:iso(),type:'Sunday Service',scr:'',mode:'text',body:''};S.notes.unshift(n);save();location.hash='note-'+n.id}
+function notes(){return head('Church notes','Every sermon, in one place.')+'<button onclick="quick()" style="width:100%">+ New note</button>'+(S.notes.map(noteCard).join('')||'<p class="empty">Your notes will appear here.</p>')}
+function editor(id){
+  cur=S.notes.find(function(n){return n.id===id});if(!cur)return notes();var n=cur;
+  var types=['Sunday Service','Bible Study','Midweek Service','Special Programme'].map(function(t){return '<option'+(n.type===t?' selected':'')+'>'+t+'</option>'}).join('');
+  return '<div class="top"><button class="x" onclick="location.hash=\'notes\'">← Back</button><button class="x" onclick="del()">Delete</button></div>'
+  +'<input id="f-title" placeholder="Sermon title" value="'+esc(n.title)+'" oninput="setF(\'title\',this.value)" style="font-size:20px;font-weight:700;border:0;background:transparent;padding-left:0">'
+  +'<div class="row"><input placeholder="Church" value="'+esc(n.church)+'" oninput="setF(\'church\',this.value)"><input placeholder="Preacher" value="'+esc(n.preacher)+'" oninput="setF(\'preacher\',this.value)"></div>'
+  +'<div class="row"><input type="date" value="'+esc(n.date)+'" onchange="setF(\'date\',this.value)"><select onchange="setF(\'type\',this.value)">'+types+'</select></div>'
+  +'<input placeholder="Main scriptures (e.g. Romans 8:28)" value="'+esc(n.scr)+'" oninput="setF(\'scr\',this.value)">'
+  +'<div class="tabs"><button class="'+(n.mode==='text'?'':'o')+'" onclick="mode(\'text\')">Free text</button><button class="'+(n.mode==='lines'?'':'o')+'" onclick="mode(\'lines\')">Line by line</button></div><div id="ed">'+body()+'</div>'}
+function body(){var n=cur;if(n.mode==='text')return '<textarea placeholder="Start writing…" oninput="setF(\'body\',this.value)">'+esc(n.body)+'</textarea>';
+  return n.body.split('\n').map(function(t,i){return '<input class="ln" placeholder="'+(i?'':'Write a point, press Enter for the next line')+'" value="'+esc(t)+'" oninput="setLine('+i+',this.value)" onkeydown="lk(event,'+i+')">'}).join('')}
+function setF(k,v){cur[k]=v;save()}
+function setLine(i,v){var L=cur.body.split('\n');L[i]=v;cur.body=L.join('\n');save()}
+function lk(e,i){var L=cur.body.split('\n');
+  if(e.key==='Enter'){e.preventDefault();L.splice(i+1,0,'');cur.body=L.join('\n');save();$('ed').innerHTML=body();focusLine(i+1)}
+  else if(e.key==='Backspace'&&L[i]===''&&L.length>1){e.preventDefault();L.splice(i,1);cur.body=L.join('\n');save();$('ed').innerHTML=body();focusLine(Math.max(0,i-1))}}
+function focusLine(i){var a=document.querySelectorAll('.ln');if(a[i])a[i].focus()}
+function mode(m){cur.mode=m;save();draw()}
+function del(){S.notes=S.notes.filter(function(n){return n!==cur});save();location.hash='notes'}
+function verses(){return head('Scriptures','Verses that speak to you.')+'<input id="vr" placeholder="Reference (e.g. John 3:16)"><textarea id="vt" placeholder="Scripture text or your reflection" style="min-height:90px"></textarea><button onclick="addV()" style="width:100%">Save scripture</button>'
+  +(S.verses.map(function(v){return '<div class="card"><div class="row"><b>'+esc(v.ref)+'</b><button class="x" onclick="rm(\'verses\',\''+v.id+'\')">×</button></div>'+esc(v.text)+'</div>'}).join('')||'<p class="empty">No scriptures saved yet.</p>')}
+function addV(){var r=$('vr').value.trim();if(!r)return;S.verses.unshift({id:uid(),ref:r,text:$('vt').value});save();draw()}
+var CATS=['Personal','Family','Friends','Church','Ministry','Academics','Spiritual growth','Thanksgiving'];
+function prayer(){return head('Prayer journal','Bring it all to God.')+'<textarea id="pt" class="auto" rows="3" placeholder="Write your prayer point, as long as you need…" oninput="grow(this)"></textarea><select id="pc">'+CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><button onclick="addP()" style="width:100%">Add prayer</button>'
+  +(S.prayers.map(function(p){return '<div class="card"><div class="row"><b>'+esc(p.topic)+'</b><button class="x" onclick="rm(\'prayers\',\''+p.id+'\')">×</button></div><small>'+esc(p.cat)+' · '+esc(p.date)+'</small> <span class="chip" onclick="cyc(\''+p.id+'\')">'+p.status+'</span></div>'}).join('')||'<p class="empty">No prayer requests yet.</p>')}
+function addP(){var t=$('pt').value.trim();if(!t)return;S.prayers.unshift({id:uid(),topic:t,cat:$('pc').value,date:iso(),status:'ongoing'});save();draw()}
+function cyc(id){var p=S.prayers.find(function(x){return x.id===id}),o=['ongoing','answered','archived'];p.status=o[(o.indexOf(p.status)+1)%3];save();draw()}
+function todo(){return head('To-do','Turn lessons into action.')+'<div class="row"><input id="tt" placeholder="New task" onkeydown="if(event.key===\'Enter\')addT()"><button onclick="addT()">Add</button></div>'
+  +(S.tasks.map(function(t){return '<div class="card row"><input type="checkbox" style="width:22px;flex:none" '+(t.done?'checked':'')+' onchange="tg(\''+t.id+'\')"><span class="'+(t.done?'done':'')+'">'+esc(t.title)+'</span><button class="x" style="flex:none" onclick="rm(\'tasks\',\''+t.id+'\')">×</button></div>'}).join('')||'<p class="empty">No tasks yet.</p>')}
+function addT(){var t=$('tt').value.trim();if(!t)return;S.tasks.unshift({id:uid(),title:t,done:false,due:$('td').value,mins:+$('tm').value});save();draw()}
+function tg(id){var t=S.tasks.find(function(x){return x.id===id});t.done=!t.done;save();draw()}
+function rm(k,id){S[k]=S[k].filter(function(x){return x.id!==id});save();draw()}
+function draw(){var h=location.hash.slice(1)||'home',i=h.indexOf('-'),v=i<0?h:h.slice(0,i),x=i<0?'':h.slice(i+1),m={home:home,notes:notes,verses:verses,prayer:prayer,todo:todo2,me:me,bible:bible,guide:guide,contact:contact,search:gsearch,privacy:privacy,signin:signin,plans:plans,plan:plan,trash:trash};
+  $('app').innerHTML=v==='note'?editor(x):(m[v]||home)();
+  $('app').className=(h!==lastH?'go':'');lastH=h;renderNav(v);if(v==='bible')loadCh();else{sel=null;$('vt').className='';$('vt').innerHTML=''}}
+var INSTALL='<h2>Install</h2><div class="card"><b>Add FaithNotes to your home screen</b><small>Android (Chrome): menu ⋮, then “Add to Home screen” or “Install app”. iPhone (Safari): Share, then “Add to Home Screen”.</small></div>';
+var tel=document.createElement('div');tel.id='toast';document.body.appendChild(tel);
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function fmt(ms){var s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function duetxt(t){var d=new Date(t.due);return 'Due '+d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(d<Date.now()&&!t.done?' · overdue':'')}
+function tcard(t){var due=t.due?'<small>'+duetxt(t)+'</small> ':'',tm='';
+  if(!t.done&&t.mins){tm=t.end?'<span class="chip" id="tm-'+t.id+'" onclick="stopT(\''+t.id+'\')">'+fmt(t.end-Date.now())+' · stop</span>':'<span class="chip" onclick="startT(\''+t.id+'\')">▶ '+t.mins+' min timer</span>'}
+  return '<div class="card"><div class="row"><input type="checkbox" style="width:22px;flex:none" '+(t.done?'checked':'')+' onchange="tg(\''+t.id+'\')"><span class="'+(t.done?'done':'')+'">'+esc(t.title)+'</span><button class="x" style="flex:none" onclick="rm(\'tasks\',\''+t.id+'\')">×</button></div>'+due+tm+'</div>'}
+function todo2(){return head('To-do','Turn lessons into action.')+'<input id="tt" placeholder="New task" onkeydown="if(event.key===\'Enter\')addT()"><div class="row"><input id="td" type="datetime-local" title="Due date and time (optional)"><select id="tm"><option value="0">No timer</option><option value="5">5 min timer</option><option value="15">15 min timer</option><option value="25">25 min timer</option><option value="45">45 min timer</option><option value="60">60 min timer</option></select></div><button onclick="addT()" style="width:100%">Add task</button>'+(S.tasks.map(tcard).join('')||'<p class="empty">No tasks yet.</p>')+INSTALL}
+function startT(id){var t=S.tasks.find(function(x){return x.id===id});t.end=Date.now()+t.mins*60000;save();try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}draw()}
+function stopT(id){var t=S.tasks.find(function(x){return x.id===id});delete t.end;save();draw()}
+var alarmT=null,alarmId=null;
+function stopAlarm(){clearInterval(alarmT);alarmT=null;tel.style.display='none'}
+function snooze(){var t=S.tasks.find(function(x){return x.id===alarmId});if(t){t.snooze=Date.now()+300000;save()}stopAlarm()}
+function beep(){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}try{var A=window.AudioContext||window.webkitAudioContext,c=new A(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=660;o.start();setTimeout(function(){o.stop()},500)}catch(e){}}
+function ring(msg,id){alarmId=id;tel.innerHTML='<b>'+esc(msg)+'</b><div class="row" style="margin-top:8px"><button onclick="stopAlarm()" style="background:var(--gt);color:var(--g)">Stop</button><button onclick="snooze()" style="background:var(--gt);color:var(--g)">Snooze 5 min</button></div>';tel.style.display='block';clearInterval(alarmT);beep();var n=0;alarmT=setInterval(function(){if(++n>40)stopAlarm();else beep()},1500);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('FaithNotes',{body:msg})}catch(e){}}
+setInterval(function(){var ch=false,now=Date.now();S.tasks.forEach(function(t){
+  if(t.end){if(t.end<=now){delete t.end;ch=true;ring('Timer finished: '+t.title,t.id)}else{var e=$('tm-'+t.id);if(e)e.textContent=fmt(t.end-now)+' · stop'}}
+  if(t.snooze&&t.snooze<=now){delete t.snooze;ch=true;ring('Snoozed: '+t.title,t.id)}
+  if(t.due&&!t.done&&!t.rang&&new Date(t.due)<=now){t.rang=true;ch=true;ring('Task due: '+t.title,t.id)}});
+  if(ch){save();if((location.hash.slice(1)||'home')==='todo')draw()}},1000);
+
+var lastErr='',lastH='',navOpen=false,editId=null,tcard0=tcard;
+var NAVI=[['home','⌂','Home'],['notes','✎','Notes'],['verses','❝','Verses'],['prayer','✦','Prayer'],['todo','✓','To-do']];
+function renderNav(v){var a=[160,125,90,55,20],r=125,n=$('nav');n.className=navOpen?'open':'';
+  n.innerHTML='<div id="blur" onclick="navT()"></div><div id="dome"></div>'+NAVI.map(function(t,i){var x=Math.cos(a[i]*Math.PI/180)*r,y=-Math.sin(a[i]*Math.PI/180)*r;
+    return '<a class="ni'+((t[0]===v||(v==='note'&&t[0]==='notes'))?' on':'')+'" href="#'+t[0]+'" style="--x:'+x.toFixed(0)+'px;--y:'+y.toFixed(0)+'px;--i:'+i+'" onclick="navOpen=false;$(\'nav\').className=\'\'"><span>'+t[1]+'</span>'+t[2]+'</a>'}).join('')+'<button id="fab" onclick="navT()">✦</button>'}
+function navT(){navOpen=!navOpen;$('nav').className=navOpen?'open':''}
+function flash(m){tel.innerHTML=m;tel.style.display='block';setTimeout(function(){tel.style.display='none'},2000)}
+function ini(){var n=ls('fnn')||ls('fne')||'?';return esc(n.charAt(0).toUpperCase())}
+var DV=[['John 3:16','For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.'],['Psalm 23:1','The LORD is my shepherd; I shall not want.'],['Philippians 4:13','I can do all things through Christ which strengtheneth me.'],['Proverbs 3:5-6','Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.'],['Romans 8:28','And we know that all things work together for good to them that love God, to them who are the called according to his purpose.'],['Isaiah 41:10','Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee.'],['Jeremiah 29:11','For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.'],['Matthew 6:33','But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.'],['Joshua 1:9','Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.'],['Psalm 46:1','God is our refuge and strength, a very present help in trouble.'],['Philippians 4:6','Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.'],['Psalm 119:105','Thy word is a lamp unto my feet, and a light unto my path.'],['Matthew 11:28','Come unto me, all ye that labour and are heavy laden, and I will give you rest.']];
+function dverse(){return DV[Math.floor(Date.now()/864e5)%DV.length]}
+function saveV(){var v=dverse();if(!S.verses.some(function(x){return x.ref===v[0]})){S.verses.unshift({id:uid(),ref:v[0],text:v[1]});save();flash('Saved to your scriptures')}else flash('Already in your scriptures')}
+home=function(){var d=new Date(),ds=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),hr=d.getHours(),g=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening',nm=(ls('fnn')||'').split(' ')[0],v=dverse(),
+  tasks=S.tasks.filter(function(t){return!t.done}),pr=S.prayers.filter(function(p){return p.status==='ongoing'}).length;
+  return head(g+(nm?', '+esc(nm):''),ds)
+  +'<div class="verse"><small>VERSE OF THE DAY · KJV</small><p>“'+esc(v[1])+'”</p><b>'+esc(v[0])+'</b><button class="o" onclick="saveV()">Save to scriptures</button></div>'
+  +'<div class="stats"><div><b>'+S.notes.length+'</b>Notes</div><div><b>'+S.verses.length+'</b>Verses</div><div><b>'+pr+'</b>Praying</div><div><b>'+tasks.length+'</b>To-do</div></div>'
+  +'<div class="row"><input id="q" placeholder="Start a new note…" onkeydown="if(event.key===\'Enter\')quick()"><button onclick="quick()">Write</button></div>'
+  +'<h2>Recent notes</h2>'+(S.notes.slice(0,3).map(noteCard).join('')||'<p class="empty">No notes yet. Start writing above.</p>')
+  +'<h2>Next tasks</h2>'+(tasks.slice(0,3).map(function(t){return '<div class="card">'+esc(t.title)+'</div>'}).join('')||'<p class="empty">Nothing pending.</p>')+INSTALL};
+body=function(){return '<textarea class="'+(cur.mode==='lines'?'ruled':'')+'" placeholder="Start writing…" oninput="setF(\'body\',this.value)">'+esc(cur.body)+'</textarea>'};
+tcard=function(t){if(editId===t.id)return '<div class="card"><input id="et" value="'+esc(t.title)+'"><div class="row"><input id="ed2" type="datetime-local" value="'+esc(t.due||'')+'"><button onclick="saveT(\''+t.id+'\')">Save</button></div></div>';
+  return tcard0(t).replace('<button class="x" style="flex:none" onclick="rm(','<button class="x" style="flex:none" onclick="editT(\''+t.id+'\')">✎</button><button class="x" style="flex:none" onclick="rm(')};
+function editT(id){editId=id;draw()}
+function saveT(id){var t=S.tasks.find(function(x){return x.id===id}),v=$('et').value.trim();if(v)t.title=v;t.due=$('ed2').value;t.rang=false;editId=null;save();draw()}
+authView=function(){return '<div class="auth"><div class="logo">✝</div><h1 class="up" style="--d:.1s">FaithNotes</h1><p class="sub up" style="--d:.2s">Your Faith. Your Notes. Your Growth.</p><input class="up" style="--d:.3s" id="em" type="email" placeholder="Email" autocomplete="email"><input class="up" style="--d:.4s" id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password"><div class="row up" style="--d:.5s"><button onclick="auth(0)">Sign in</button><button class="o" onclick="auth(1)">Create account</button></div><p id="am" class="sub"></p></div>'};
+function setName(v){ls('fnn',v)}
+function saveName(v){try{sb.auth.updateUser({data:{name:v}})}catch(e){}}
+function me(){var em=(user&&user.email)||ls('fne')||'',tk=S.tasks.filter(function(t){return!t.done}).length,pr=S.prayers.filter(function(p){return p.status==='ongoing'}).length;
+  return '<div class="top"><button class="x" onclick="location.hash=\'home\'">← Back</button><button class="x" onclick="theme()">◐</button></div><div class="auth" style="padding-top:0"><div class="logo">'+ini()+'</div></div>'
+  +'<small class="sub">Display name</small><input id="nm" value="'+esc(ls('fnn')||'')+'" placeholder="Your name" oninput="setName(this.value)" onchange="saveName(this.value)">'
+  +'<small class="sub">Email</small><input value="'+esc(em)+'" disabled>'
+  +'<div class="stats"><div><b>'+S.notes.length+'</b>Notes</div><div><b>'+S.verses.length+'</b>Verses</div><div><b>'+pr+'</b>Praying</div><div><b>'+tk+'</b>To-do</div></div>'
+  +'<h2>Sync</h2><div class="card"><b>'+esc(stat||'Not synced yet')+'</b>'+(lastErr?'<small>'+esc(lastErr)+'</small>':'')+'<button class="o" style="margin-top:8px" onclick="sync().then(draw)">Sync now</button></div>'
+  +'<button onclick="logout()" style="width:100%;margin-top:18px">Sign out</button>'}
+
+var NAVI=[['home','⌂','Home'],['notes','✎','Notes'],['bible','✝','Bible'],['verses','❝','Verses'],['prayer','✦','Prayer'],['todo','✓','To-do']];
+renderNav=function(v){var n=$('nav'),bib=v==='bible';n.className=bib?'bib':'';n.innerHTML=NAVI.map(function(t){return '<a href="#'+t[0]+'" class="'+((t[0]===v||(v==='note'&&t[0]==='notes'))?'on':'')+'"><span>'+t[1]+'</span>'+t[2]+'</a>'}).join('')+(bib?'<button id="tabh" onclick="tabT()">⌃</button>':'')};
+function tabT(){$('nav').classList.toggle('sink')}
+var ly=0;addEventListener('scroll',function(){var n=$('nav');if(!n||!n.classList.contains('bib'))return;var y=scrollY;if(y>ly+10)n.classList.add('sink');else if(y<ly-10)n.classList.remove('sink');ly=y},{passive:true});
+function clean(h){var d=new DOMParser().parseFromString(h,'text/html').body,ok=['B','STRONG','I','EM','U','MARK','BR','DIV','P','UL','OL','LI'];
+  (function w(n){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===1){if(/^(SCRIPT|STYLE)$/.test(c.tagName)){c.remove();return}w(c);if(ok.indexOf(c.tagName)<0)c.replaceWith.apply(c,[].slice.call(c.childNodes));else[].slice.call(c.attributes).forEach(function(a){c.removeAttribute(a.name)})}else if(c.nodeType!==3)c.remove()})})(d);return d.innerHTML}
+body=function(){var b=cur.body||'',x=b.indexOf('<!--r-->')===0?clean(b.slice(8)):esc(b).replace(/\n/g,'<br>');
+  return '<div class="tb" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()"><button onclick="fm(\'bold\')"><b>B</b></button><button onclick="fm(\'italic\')"><i>I</i></button><button onclick="fm(\'underline\')"><u>U</u></button><button onclick="hlt()">▮ Highlight</button><button onclick="fm(\'insertUnorderedList\')">• List</button></div><div id="rt" class="rt'+(cur.mode==='lines'?' ruled':'')+'" contenteditable="true" data-ph="Start writing…" oninput="cur.body=\'<!--r-->\'+this.innerHTML;save()">'+x+'</div>'};
+function fm(c){document.execCommand(c)}
+function hlt(){var s=getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0),rt=$('rt');if(!rt||!rt.contains(r.commonAncestorContainer))return;var n=s.anchorNode,mk=n&&(n.nodeType===1?n:n.parentNode).closest('mark');
+  if(mk)mk.replaceWith.apply(mk,[].slice.call(mk.childNodes));else if(!r.collapsed){var m=document.createElement('mark');m.appendChild(r.extractContents());r.insertNode(m)}
+  cur.body='<!--r-->'+rt.innerHTML;save()}
+var BK='Genesis:50,Exodus:40,Leviticus:27,Numbers:36,Deuteronomy:34,Joshua:24,Judges:21,Ruth:4,1 Samuel:31,2 Samuel:24,1 Kings:22,2 Kings:25,1 Chronicles:29,2 Chronicles:36,Ezra:10,Nehemiah:13,Esther:10,Job:42,Psalms:150,Proverbs:31,Ecclesiastes:12,Song of Solomon:8,Isaiah:66,Jeremiah:52,Lamentations:5,Ezekiel:48,Daniel:12,Hosea:14,Joel:3,Amos:9,Obadiah:1,Jonah:4,Micah:7,Nahum:3,Habakkuk:3,Zephaniah:3,Haggai:2,Zechariah:14,Malachi:4,Matthew:28,Mark:16,Luke:24,John:21,Acts:28,Romans:16,1 Corinthians:16,2 Corinthians:13,Galatians:6,Ephesians:6,Philippians:4,Colossians:4,1 Thessalonians:5,2 Thessalonians:3,1 Timothy:6,2 Timothy:4,Titus:3,Philemon:1,Hebrews:13,James:5,1 Peter:5,2 Peter:3,1 John:5,2 John:1,3 John:1,Jude:1,Revelation:22'.split(',').map(function(s){var i=s.lastIndexOf(':');return[s.slice(0,i),+s.slice(i+1)]});
+var rd={b:42,c:3,t:'KJV',cmp:0},sel=null,chd=null;
+try{var _r=JSON.parse(ls('fnr')||'null');if(_r)rd=Object.assign(rd,_r)}catch(e){}
+function bible(){var bo=BK.map(function(b,i){return '<option value="'+i+'"'+(i===rd.b?' selected':'')+'>'+b[0]+'</option>'}).join(''),co='';for(var i=1;i<=BK[rd.b][1];i++)co+='<option'+(i===rd.c?' selected':'')+'>'+i+'</option>';
+  return '<div class="bbar"><div class="row"><select onchange="goB(+this.value,1)">'+bo+'</select><select style="max-width:84px" onchange="goB(rd.b,+this.value)">'+co+'</select></div><div class="row"><button class="'+(rd.t==='KJV'&&!rd.cmp?'':'o')+'" onclick="setT(\'KJV\')">KJV</button><button class="'+(rd.t==='WEB'&&!rd.cmp?'':'o')+'" onclick="setT(\'WEB\')">WEB</button><button class="'+(rd.cmp?'':'o')+'" onclick="setT(\'CMP\')">Compare</button></div></div><h1 style="margin-top:10px">'+BK[rd.b][0]+' '+rd.c+'</h1><div id="bt"><p class="empty">Loading…</p></div><div class="row" style="margin-top:14px"><button class="o" onclick="stepC(-1)">← Previous</button><button class="o" onclick="stepC(1)">Next →</button></div><div style="height:190px"></div>'}
+function rsave(){ls('fnr',JSON.stringify(rd))}
+function goB(b,c){rd.b=b;rd.c=c;sel=null;rsave();draw();scrollTo(0,0)}
+function stepC(d){var b=rd.b,c=rd.c+d;if(c>BK[b][1]){b++;c=1}else if(c<1){b--;c=b>=0?BK[b][1]:1}if(b<0||b>65)return;goB(b,c)}
+function setT(t){if(t==='CMP')rd.cmp=1;else{rd.cmp=0;rd.t=t}rsave();draw()}
+async function getCh(t,b,c){var u='https://bible-api.com/'+encodeURIComponent(BK[b][0].toLowerCase()+' '+c)+'?translation='+(t==='KJV'?'kjv':'web')+'&single_chapter_book_matching=indifferent',ca=await caches.open('fn-bible'),m=await ca.match(u);
+  if(m)return(await m.json()).verses;
+  var r=await fetch(u);if(!r.ok)throw new Error('Bible server '+r.status);var cl=r.clone(),j=await r.json();if(!j.verses)throw new Error('No verses');await ca.put(u,cl);return j.verses}
+async function loadCh(){var el=$('bt');if(!el)return;try{var a=await getCh(rd.cmp?'KJV':rd.t,rd.b,rd.c),w=rd.cmp?await getCh('WEB',rd.b,rd.c):null;chd={a:a,w:w};paint()}
+  catch(e){el.innerHTML='<p class="empty">This chapter could not load. Connect to the internet once to open it. Chapters you have read are saved for offline reading.</p>'}}
+function mkOf(k){S.marks=S.marks||[];return S.marks.find(function(x){return x.id===k})}
+function paint(){var el=$('bt');if(!el||!chd)return;el.innerHTML=chd.a.map(function(v){var mk=mkOf('b'+rd.b+'.'+rd.c+'.'+v.verse),wv=chd.w&&chd.w.find(function(x){return x.verse===v.verse});
+  return '<div class="vs'+(sel===v.verse?' sel':'')+'" onclick="pick('+v.verse+')"><sup>'+v.verse+'</sup> <span class="'+(mk&&mk.color?'h-'+mk.color:'')+'">'+esc(v.text.replace(/\s+/g,' ').trim())+'</span>'+(wv?'<div class="w"><small>WEB</small> '+esc(wv.text.replace(/\s+/g,' ').trim())+'</div>':'')+(mk&&mk.note?'<div class="mn">✎ '+esc(mk.note)+'</div>':'')+'</div>'}).join('');vtool()}
+function pick(v){sel=sel===v?null:v;paint()}
+function vtool(){var t=$('vt');if(!t)return;if(sel===null||!chd){t.className='';t.innerHTML='';return}
+  var mk=mkOf('b'+rd.b+'.'+rd.c+'.'+sel)||{};t.className='on';
+  t.innerHTML='<div class="vtb"><div class="row"><b>'+BK[rd.b][0]+' '+rd.c+':'+sel+'</b>'+[['y','#f5d000'],['g','#4cc27a'],['b','#5a9bff'],['p','#ff78aa']].map(function(c){return '<button class="dot" style="background:'+c[1]+'" onclick="hl(\''+c[0]+'\')"></button>'}).join('')+'<button class="x" onclick="hl(\'\')">✕</button></div><textarea id="mnote" class="auto" rows="2" placeholder="Add a note to this verse…" onchange="mnote(this.value)">'+esc(mk.note||'')+'</textarea><div class="row"><button onclick="vsave()">Save verse</button><button class="o" onclick="vcopy()">Copy</button><button class="x" onclick="pick(sel)">Close</button></div></div>'}
+function mark(f){var k='b'+rd.b+'.'+rd.c+'.'+sel,m=mkOf(k);if(!m){m={id:k,ref:BK[rd.b][0]+' '+rd.c+':'+sel,color:'',note:''};S.marks.push(m)}f(m);if(!m.color&&!m.note)S.marks=S.marks.filter(function(x){return x!==m});save();paint()}
+function hl(c){mark(function(m){m.color=c})}
+function mnote(v){mark(function(m){m.note=v.trim()})}
+function vtext(){var v=chd.a.find(function(x){return x.verse===sel});return v?v.text.replace(/\s+/g,' ').trim():''}
+function vsave(){var r=BK[rd.b][0]+' '+rd.c+':'+sel;if(!S.verses.some(function(x){return x.ref===r})){S.verses.unshift({id:uid(),ref:r,text:vtext()});save()}flash('Saved to your scriptures')}
+function vcopy(){try{navigator.clipboard.writeText('“'+vtext()+'” — '+BK[rd.b][0]+' '+rd.c+':'+sel+' ('+rd.t+')');flash('Copied')}catch(e){}}
+ini=function(){var a=ls('fna');if(a)return '<img src="'+esc(a)+'" style="width:28px;height:28px;border-radius:50%;vertical-align:middle;object-fit:cover">';var n=ls('fnn')||ls('fne')||'?';return esc(n.charAt(0).toUpperCase())};
+function saveProfile(){try{sb.from('profiles').upsert({user_id:user.id,name:ls('fnn')||'',avatar:ls('fna')||''}).then(function(){})}catch(e){}}
+function pickAv(f){if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var c=document.createElement('canvas');c.width=c.height=256;var s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);ls('fna',c.toDataURL('image/jpeg',.8));URL.revokeObjectURL(u);saveProfile();draw()};im.src=u}
+saveName=function(v){saveProfile()};
+me=function(){var em=(user&&user.email)||ls('fne')||'',tk=S.tasks.filter(function(t){return!t.done}).length,pr=S.prayers.filter(function(p){return p.status==='ongoing'}).length,av=ls('fna');
+  return '<div class="top"><button class="x" onclick="location.hash=\'home\'">← Back</button><button class="x" onclick="theme()">◐</button></div><div class="auth" style="padding-top:0"><div class="logo" onclick="$(\'af\').click()" style="cursor:pointer;overflow:hidden">'+(av?'<img class="avi" src="'+esc(av)+'">':ini())+'</div><input id="af" type="file" accept="image/*" hidden onchange="pickAv(this.files[0])"><button class="o" onclick="$(\'af\').click()">'+(av?'Change photo':'Add photo')+'</button></div>'
+  +'<small class="sub">Display name</small><input id="nm" value="'+esc(ls('fnn')||'')+'" placeholder="Your name" oninput="ls(\'fnn\',this.value)" onchange="saveProfile()">'
+  +'<small class="sub">Email</small><input value="'+esc(em)+'" disabled>'
+  +'<div class="stats"><div><b>'+S.notes.length+'</b>Notes</div><div><b>'+S.verses.length+'</b>Verses</div><div><b>'+pr+'</b>Praying</div><div><b>'+tk+'</b>To-do</div></div>'
+  +'<h2>Sync</h2><div class="card"><b>'+esc(stat||'Not synced yet')+'</b>'+(lastErr?'<small>'+esc(lastErr)+'</small>':'')+'<button class="o" style="margin-top:8px" onclick="sync().then(draw)">Sync now</button></div>'
+  +'<button onclick="logout()" style="width:100%;margin-top:18px">Sign out</button>'};
+
+/* ---- v4: scripture refs, search, guide, contact, phone, bible fixes ---- */
+var jv=null,rtm=null,gq='',CT='',bq='',bres=null,bmsg='';
+var BKEY=BK.map(function(b){return b[0].toLowerCase().replace(/\s/g,'')});
+var ALIAS={ps:18,pss:18,jn:42,mt:39,mk:40,lk:41,dt:4,song:21,sos:21,songs:21,php:49,phm:56,jas:58,rev:65,'1jn':61,'2jn':62,'3jn':63};
+function findBook(n){var k=n.toLowerCase().replace(/[\s.]/g,'');if(ALIAS[k]!==undefined)return ALIAS[k];if(k.length<3)return-1;for(var i=0;i<66;i++)if(BKEY[i].indexOf(k)===0)return i;return-1}
+function parseRefs(t){var re=/(^|[^A-Za-z0-9])((?:[123]\s?)?[A-Za-z]+\.?(?:\s+of\s+Solomon)?)\s*(\d{1,3})(?:\s*:\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/g,out=[],seen={},m;
+  while((m=re.exec(t))){var b=findBook(m[2]);if(b<0){re.lastIndex=m.index+m[1].length+1;continue}
+    var c=+m[3],v=m[4]?+m[4]:0,v2=m[5]?+m[5]:0;if(BK[b][1]===1&&!m[4]){v=c;c=1}if(c<1||c>BK[b][1])continue;
+    var l=BK[b][0]+' '+c+(v?':'+v+(v2>v?'-'+v2:''):'');if(seen[l])continue;seen[l]=1;out.push({b:b,c:c,v:v,v2:v2>v?v2:v,l:l})}
+  return out}
+function openRef(b,c,v,v2){rd.b=b;rd.c=c;sel=null;jv=v?[v,v2||v]:null;rsave();if((location.hash.slice(1)||'home')==='bible')draw();else location.hash='bible'}
+function refs(){var el=$('refs');if(!el||!cur)return;var rt=$('rt'),a=parseRefs((rt?rt.innerText:'')+'\n'+(cur.scr||''));
+  el.innerHTML=a.length?'<small class="sub">Scriptures in this note. Tap to open.</small><div class="chips">'+a.map(function(r){return '<span class="chip2" onclick="openRef('+r.b+','+r.c+','+r.v+','+r.v2+')">'+esc(r.l)+'</span>'}).join('')+'</div>':''}
+var setF0=setF;setF=function(k,v){setF0(k,v);if(k==='scr')refs()};
+var goB0=goB;goB=function(b,c){jv=null;goB0(b,c)};
+var draw0=draw;draw=function(){draw0();var v=(location.hash.slice(1)||'home').split('-')[0];
+  if(v==='note'){var ed=$('ed');if(ed&&!$('refs')){var d=document.createElement('div');d.id='refs';ed.after(d)}var rt=$('rt');if(rt)rt.addEventListener('input',function(){clearTimeout(rtm);rtm=setTimeout(refs,400)});refs()}
+  if(v==='search')gres()};
+paint=function(){var el=$('bt');if(!el||!chd)return;el.innerHTML=chd.a.map(function(v){var mk=mkOf('b'+rd.b+'.'+rd.c+'.'+v.verse),wv=chd.w&&chd.w.find(function(x){return x.verse===v.verse}),j=jv&&v.verse>=jv[0]&&v.verse<=jv[1];
+  return '<div id="v'+v.verse+'" class="vs'+(sel===v.verse?' sel':'')+(j?' jmp':'')+'" onclick="pick('+v.verse+')"><sup>'+v.verse+'</sup> <span class="'+(mk&&mk.color?'h-'+mk.color:'')+'">'+esc(v.text.replace(/\s+/g,' ').trim())+'</span>'+(wv?'<div class="w"><small>WEB</small> '+esc(wv.text.replace(/\s+/g,' ').trim())+'</div>':'')+(mk&&mk.note?'<div class="mn">✎ '+esc(mk.note)+'</div>':'')+'</div>'}).join('')};
+loadCh=async function(){var el=$('bt');if(!el)return;try{var a=await getCh(rd.cmp?'KJV':rd.t,rd.b,rd.c),w=rd.cmp?await getCh('WEB',rd.b,rd.c):null;chd={a:a,w:w};paint();vtool();if(jv){var e=$('v'+jv[0]);if(e)e.scrollIntoView({block:'center'})}}
+  catch(e){el.innerHTML='<p class="empty">This chapter could not load. Connect to the internet once to open it. Chapters you have read are saved for offline reading.</p>'}};
+pick=function(v){jv=null;sel=sel===v?null:v;paint();vtool()};
+function closeV(){sel=null;paint();vtool()}
+vtool=function(){var t=$('vt');if(!t)return;if(sel===null||!chd){t.className='';t.innerHTML='';return}var mk=mkOf('b'+rd.b+'.'+rd.c+'.'+sel)||{};t.className='on';
+  t.innerHTML='<div class="vtb"><div class="row"><b>'+BK[rd.b][0]+' '+rd.c+':'+sel+'</b><button class="x" onclick="closeV()">✕ Close</button></div><div class="row">'+[['y','#f5d000'],['g','#4cc27a'],['b','#5a9bff'],['p','#ff78aa']].map(function(c){return '<button class="dot" style="background:'+c[1]+'" onclick="hl(\''+c[0]+'\')"></button>'}).join('')+'<button class="o" onclick="hl(\'\')" style="padding:6px 10px;font-size:13px">Remove highlight</button></div><textarea id="mnote" class="auto" rows="2" placeholder="Add a note to this verse…" onchange="mnote(this.value)">'+esc(mk.note||'')+'</textarea><div class="row"><button onclick="vsave()">Save verse</button><button class="o" onclick="vcopy()">Copy</button></div></div>'};
+function bresHtml(){if(bres===null)return '';return '<div class="card"><div class="row"><b>Results for “'+esc(bq)+'”</b><button class="x" onclick="bres=null;bdraw()">✕ Close</button></div>'+(bmsg?'<p class="empty">'+bmsg+'</p>':'')+bres.map(function(v){var bi=v.book-1;return BK[bi]?'<div class="vs" onclick="openRef('+bi+','+v.chapter+','+v.verse+')"><b>'+BK[bi][0]+' '+v.chapter+':'+v.verse+'</b><br>'+clean(v.text||'')+'</div>':''}).join('')+'</div>'}
+function bdraw(){var el=$('bsr');if(el)el.innerHTML=bresHtml()}
+async function bsearch(){var q=$('bsq').value.trim();if(!q)return;var p=parseRefs(q);if(p.length){bres=null;openRef(p[0].b,p[0].c,p[0].v,p[0].v2);return}
+  bq=q;bres=[];bmsg='Searching…';bdraw();var ws=q.split(/\s+/).sort(function(a,b){return b.length-a.length}),tries=[q];if(ws.length>1)tries.push(ws[0]);
+  try{if(ls('fndl'+rd.t)){for(var i=0;i<tries.length&&!bres.length;i++)bres=await localSearch(tries[i]);bmsg=bres.length?'':'No verses found. Try different words.';bdraw();return}for(var i=0;i<tries.length&&!bres.length;i++){var r=await fetch('https://bolls.life/v2/find/'+rd.t+'?search='+encodeURIComponent(tries[i])+'&match_case=false&match_whole=false&limit=30');if(!r.ok)throw 0;var j=await r.json();bres=(Array.isArray(j)?j:(j.results||[])).slice(0,30)}bmsg=bres.length?'':'No verses found. Try different words.'}
+  catch(e){bres=[];bmsg='Search needs an internet connection.'}bdraw()}
+var bible0=bible;bible=function(){return '<div class="row"><input id="bsq" placeholder="Search a word, phrase or reference" onkeydown="if(event.key===\'Enter\')bsearch()"><button onclick="bsearch()">Search</button></div><div id="bsr">'+bresHtml()+'</div>'+bible0()};
+function txt(b){b=b||'';return b.indexOf('<!--r-->')===0?new DOMParser().parseFromString(b.slice(8),'text/html').body.textContent:b}
+function gsearch(){return head('Search','Sermons, preachers, scriptures, prayers and tasks')+'<input id="gqi" value="'+esc(gq)+'" placeholder="Search a preacher, sermon, topic…" oninput="gq=this.value;gres()"><div id="gr"></div>'}
+function gres(){var el=$('gr');if(!el)return;var w=gq.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length){el.innerHTML='<p class="empty">Type a preacher, church, sermon title, scripture or any word.</p>';return}
+  function m(s){s=(s||'').toLowerCase();return w.every(function(x){return s.indexOf(x)>-1})}var o=[];
+  S.notes.forEach(function(n){if(m([n.title,n.church,n.preacher,n.type,n.scr,txt(n.body)].join(' ')))o.push(['Note',n.title||'Untitled note',(n.church||'')+(n.preacher?' · '+n.preacher:'')+' · '+n.date,"location.hash='note-"+n.id+"'"])});
+  S.verses.forEach(function(v){if(m(v.ref+' '+v.text))o.push(['Scripture',v.ref,(v.text||'').slice(0,120),"location.hash='verses'"])});
+  S.prayers.forEach(function(p){if(m(p.topic+' '+p.cat))o.push(['Prayer',p.topic,p.cat,"location.hash='prayer'"])});
+  S.tasks.forEach(function(t){if(m(t.title))o.push(['Task',t.title,'',"location.hash='todo'"])});
+  (S.marks||[]).forEach(function(k){if(k.id.charAt(0)==='b'&&m(k.ref+' '+k.note)){var p=k.id.slice(1).split('.');o.push(['Bible',k.ref,k.note||'Highlighted','openRef('+(+p[0])+','+(+p[1])+','+(+p[2])+')'])}});
+  el.innerHTML=o.length?o.map(function(r){return '<div class="card" onclick="'+r[3]+'"><small>'+r[0]+'</small><b>'+esc(r[1])+'</b><small>'+esc(r[2])+'</small></div>'}).join(''):'<p class="empty">Nothing found.</p>'}
+function goS(){gq=($('hq')||{}).value||'';location.hash='search'}
+var home0=home;home=function(){return home0().replace('<div class="verse">','<div class="row"><input id="hq" placeholder="Search notes, preachers, scriptures…" onkeydown="if(event.key===\'Enter\')goS()"><button onclick="goS()">Search</button></div><div class="verse">').replace('<h2>Install</h2>','<div class="card" onclick="location.hash=\'guide\'"><b>Spiritual Guide</b><small>Counselling, spiritual growth and prayer support</small></div><h2>Install</h2>')};
+function guide(){var it=[['Counselling','Talk through struggles, decisions and hard seasons with a spiritual guide.'],['Spiritual growth','Guidance for prayer, Bible study and growing in your walk with God.'],['Prayer support','Ask for prayer and encouragement.'],['Bible study help','Get help understanding and applying what you read.']];
+  return '<div class="top"><button class="x" onclick="location.hash=\'home\'">← Back</button><span></span></div><h1>Spiritual Guide</h1><p class="sub">Counselling, spiritual growth and prayer support.</p>'
+  +it.map(function(i){return '<div class="card" onclick="goC(\''+i[0]+'\')"><b>'+i[0]+'</b><small>'+i[1]+'</small></div>'}).join('')
+  +'<button onclick="goC(\'\')" style="width:100%;margin-top:10px">Contact us</button>'
+  +'<p class="sub" style="margin-top:14px">Spiritual guidance does not replace medical or professional mental-health care. If you are in danger or crisis, contact your local emergency services.</p>'
+  +'<p class="sub" style="text-align:center;margin-top:24px">Want to support this work? Contact us at <a href="mailto:faithnote.support@gmail.com">faithnote.support@gmail.com</a>.</p>'}
+function goC(t){CT=t;location.hash='contact'}
+function contact(){var tp=['Counselling','Spiritual growth','Prayer support','Bible study help','Other'];
+  return '<div class="top"><button class="x" onclick="location.hash=\'guide\'">← Back</button><span></span></div><h1>Contact us</h1><p class="sub">Tell us how to reach you and what you need. We will get back to you.</p>'
+  +'<input id="cn" placeholder="Your name" value="'+esc(ls('fnn')||'')+'"><input id="cp" type="tel" placeholder="Phone / WhatsApp number" value="'+esc(ls('fnp')||'')+'"><input id="ce" type="email" placeholder="Email" value="'+esc((user&&user.email)||'')+'"><select id="ct">'+tp.map(function(t){return '<option'+(t===CT?' selected':'')+'>'+t+'</option>'}).join('')+'</select><textarea id="cm" class="auto" rows="5" placeholder="How can we help?" oninput="grow(this)"></textarea><input id="chp" style="display:none" tabindex="-1" autocomplete="off"><button id="cb" onclick="sendC()" style="width:100%">Send message</button><p id="cs" class="sub"></p>'}
+async function sendC(){var n=$('cn').value.trim(),p=$('cp').value.trim(),e=$('ce').value.trim(),m=$('cm').value.trim(),s=$('cs');
+  if(!n||!m||(!p&&!e)){s.textContent='Please add your name, a way to reach you, and a message.';return}
+  if($('chp').value)return;if(Date.now()-(+ls('fnc')||0)<60000){s.textContent='Please wait a minute before sending another message.';return}
+  $('cb').disabled=true;s.textContent='Sending…';
+  try{var r=await fetch('https://formsubmit.co/ajax/faithnote.contact@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({name:n,phone:p,email:e,topic:$('ct').value,message:m,_subject:'FaithNotes contact: '+$('ct').value,_template:'table',_captcha:'false'})});
+    var j=await r.json();if(!r.ok||j.success==='false'||j.success===false)throw 0;ls('fnc',String(Date.now()));$('cm').value='';s.textContent='Sent. Thank you, we will reach out soon.'}
+  catch(x){s.textContent='Could not send. Check your internet and try again.'}$('cb').disabled=false}
+saveProfile=function(){try{sb.from('profiles').upsert({user_id:user.id,name:ls('fnn')||'',avatar:ls('fna')||'',phone:ls('fnp')||''}).then(function(){})}catch(e){}};
+var me0=me;me=function(){return me0().replace('<small class="sub">Email</small>','<small class="sub">Phone / WhatsApp number</small><input id="ph" type="tel" value="'+esc(ls('fnp')||'')+'" placeholder="+234…" oninput="ls(\'fnp\',this.value)" onchange="saveProfile()"><small class="sub">Email</small>')};
+
+/* ---- v5: fixes ---- */
+function cleanV(t){t=(t||'').replace(/<S>[\s\S]*?<\/S>/gi,'').replace(/<sup>[\s\S]*?<\/sup>/gi,'').replace(/<i>[^<]*\b(?:Heb|Gr|Chal|Or)\b[^<]*<\/i>\s*$/i,'');return clean(t).replace(/^(\s|<br>)+/i,'')}
+bresHtml=function(){if(bres===null)return '';return '<div class="card"><div class="row"><b>Results for “'+esc(bq)+'”</b><button class="x" onclick="bres=null;bdraw()">✕ Close</button></div>'+(bmsg?'<p class="empty">'+bmsg+'</p>':'')+bres.map(function(v){var bi=v.book-1;return BK[bi]?'<div class="vs" onclick="openRef('+bi+','+v.chapter+','+v.verse+')"><b>'+BK[bi][0]+' '+v.chapter+':'+v.verse+'</b> '+cleanV(v.text)+'</div>':''}).join('')+'</div>'};
+saveProfile=async function(){if(!user||!sb)return;try{var r=await sb.from('profiles').upsert({user_id:user.id,name:ls('fnn')||'',avatar:ls('fna')||'',phone:ls('fnp')||''});if(r.error)throw r.error;flash('Saved')}catch(e){flash('Could not save: '+(e.message||e))}};
+sendC=async function(){var n=$('cn').value.trim(),p=$('cp').value.trim(),e=$('ce').value.trim(),m=$('cm').value.trim(),s=$('cs'),t=$('ct').value;
+  if(!n||!m||(!p&&!e)){s.textContent='Please add your name, a way to reach you, and a message.';return}
+  if($('chp').value)return;if(Date.now()-(+ls('fnc')||0)<60000){s.textContent='Please wait a minute before sending another message.';return}
+  $('cb').disabled=true;s.textContent='Sending…';
+  try{var r=await sb.from('contact_requests').insert({name:n,phone:p,email:e,topic:t,message:m});if(r.error)throw r.error;ls('fnc',String(Date.now()));$('cm').value='';s.textContent='Sent. Thank you, we will reach out soon.'}
+  catch(x){s.innerHTML='Could not send ('+esc((x&&x.message)||'no connection')+'). You can also email <a href="mailto:faithnote.contact@gmail.com?subject='+encodeURIComponent('FaithNotes: '+t)+'&body='+encodeURIComponent(m+'\n\n'+n+' '+p)+'">faithnote.contact@gmail.com</a>.'}
+  $('cb').disabled=false};
+var contact0=contact;contact=function(){return contact0()+'<p class="sub">Prefer email? Write to <a href="mailto:faithnote.contact@gmail.com">faithnote.contact@gmail.com</a>.</p>'};
+var GC='<div class="card" onclick="location.hash=\'guide\'"><b>Spiritual Guide</b><small>Counselling, spiritual growth and prayer support</small></div>';
+var prayer0=prayer;prayer=function(){return prayer0()+'<h2>Need someone to talk or pray with?</h2>'+GC};
+var me1=me;me=function(){return me1().replace('<button onclick="logout()"','<h2>Spiritual Guide</h2>'+GC+'<h2>Support</h2><div class="card"><b>Support FaithNotes</b><small>To support this work, contact <a href="mailto:faithnote.support@gmail.com">faithnote.support@gmail.com</a></small></div><button onclick="logout()"')};
+
+/* ---- v6: EmailJS delivery ---- */
+sendC=async function(){var n=$('cn').value.trim(),p=$('cp').value.trim(),e=$('ce').value.trim(),m=$('cm').value.trim(),s=$('cs'),t=$('ct').value;
+  if(!n||!m||(!p&&!e)){s.textContent='Please add your name, a way to reach you, and a message.';return}
+  if($('chp').value)return;if(Date.now()-(+ls('fnc')||0)<60000){s.textContent='Please wait a minute before sending another message.';return}
+  $('cb').disabled=true;s.textContent='Sending…';var saved=false,mailed=false;
+  try{var r=await sb.from('contact_requests').insert({name:n,phone:p,email:e,topic:t,message:m});saved=!r.error}catch(x){}
+  try{var q=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:'service_043jqhp',template_id:'template_cx05e4k',user_id:'JmZuxYzqC8Qs-0S7z',template_params:{name:n,phone:p,email:e,topic:t,message:m}})});mailed=q.ok}catch(x){}
+  if(saved||mailed){ls('fnc',String(Date.now()));$('cm').value='';s.textContent='Sent. Thank you, we will reach out soon.'}
+  else s.innerHTML='Could not send. Check your internet, or email <a href="mailto:faithnote.contact@gmail.com?subject='+encodeURIComponent('FaithNotes: '+t)+'&body='+encodeURIComponent(m+'\n\n'+n+' '+p)+'">faithnote.contact@gmail.com</a>.';
+  $('cb').disabled=false};
+
+/* ---- v7: rating prompt, suggestions, share, export ---- */
+var rstar=0;
+async function sendFB(topic,msg){var n=ls('fnn')||'',p=ls('fnp')||'',e=(user&&user.email)||'',ok=false;
+  try{var r=await sb.from('contact_requests').insert({name:n,phone:p,email:e,topic:topic,message:msg});ok=!r.error}catch(x){}
+  try{var q=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:'service_043jqhp',template_id:'template_cx05e4k',user_id:'JmZuxYzqC8Qs-0S7z',template_params:{name:n||'(no name)',phone:p,email:e,topic:topic,message:msg}})});ok=ok||q.ok}catch(x){}
+  return ok}
+function openRate(){if($('rm'))return;rstar=0;var d=document.createElement('div');d.id='rm';
+  d.innerHTML='<div class="rbox"><h1 style="font-size:22px">Enjoying FaithNotes?</h1><p class="sub">Tap a star to rate your experience.</p><div class="stars">'+[1,2,3,4,5].map(function(i){return '<span onclick="setR('+i+')">★</span>'}).join('')+'</div><textarea id="rc" class="auto" rows="2" placeholder="What would you like to see in the next update? (optional)" style="margin-top:10px" oninput="grow(this)"></textarea><div class="row" style="margin-top:10px"><button class="o" onclick="rLater()">Maybe later</button><button onclick="rSend()">Send</button></div></div>';document.body.appendChild(d)}
+function setR(i){rstar=i;[].forEach.call(document.querySelectorAll('#rm .stars span'),function(s,k){s.className=k<i?'on':''})}
+function closeR(){var d=$('rm');if(d)d.remove()}
+function rLater(){ls('fnrn',String((+ls('fnop')||0)+5));closeR()}
+async function rSend(){if(!rstar){flash('Tap a star first');return}var ok=await sendFB('Rating: '+rstar+'/5',($('rc').value||'').trim()||'(no comment)');if(ok){ls('fnrt','1');closeR();flash('Thank you for your feedback!')}else flash('Could not send. Try again.')}
+async function sendSg(){var v=($('sg').value||'').trim();if(!v){flash('Write your suggestion first');return}var ok=await sendFB('Suggestion',v);if(ok){$('sg').value='';flash('Thank you! Suggestion sent')}else flash('Could not send. Try again.')}
+function shareApp(){var u=location.origin;if(navigator.share)navigator.share({title:'FaithNotes',text:'FaithNotes: Your Faith. Your Notes. Your Growth.',url:u}).catch(function(){});else{try{navigator.clipboard.writeText(u);flash('Link copied')}catch(e){}}}
+function exportData(){var b=new Blob([JSON.stringify({exported:new Date().toISOString(),data:S},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='faithnotes-backup.json';document.body.appendChild(a);a.click();a.remove()}
+function countOpen(){try{if(!sessionStorage.getItem('fns1')){sessionStorage.setItem('fns1','1');ls('fnop',String((+ls('fnop')||0)+1))}}catch(e){}
+  if(!ls('fnrt')&&(+ls('fnop')||0)>=(+ls('fnrn')||5))setTimeout(function(){if(!ls('fnrt'))openRate()},25000)}
+var setUser0=setUser;setUser=async function(u){await setUser0(u);countOpen()};
+var me2=me;me=function(){return me2().replace('<h2>Support</h2>','<h2>Suggestions</h2><div class="card"><b>What should we add next?</b><textarea id="sg" class="auto" rows="3" placeholder="Share an idea or a problem…" oninput="grow(this)" style="margin:8px 0"></textarea><div class="row"><button onclick="sendSg()">Send suggestion</button><button class="o" onclick="openRate()">Rate FaithNotes</button></div></div><h2>Share and backup</h2><div class="row"><button class="o" onclick="shareApp()">Share FaithNotes</button><button class="o" onclick="exportData()">Download my data</button></div><h2>Support</h2>')};
+
+/* ---- v8: referrals ---- */
+try{var rp=new URLSearchParams(location.search).get('ref');if(rp&&/^[a-z0-9-]{6,12}$/i.test(rp))ls('fnref',rp)}catch(e){}
+function myCode(){return user&&user.id?String(user.id).slice(0,8):''}
+function refLink(){return location.origin+(myCode()?'/?ref='+myCode():'/')}
+var auth0=auth;auth=async function(n){if(n)ls('fnnew','1');else ls('fnnew',null);await auth0(n)};
+async function recRef(u){var c=ls('fnref');if(!c||!ls('fnnew'))return;ls('fnnew',null);if(c===String(u.id).slice(0,8)){ls('fnref',null);return}
+  try{var r=await sb.from('referrals').insert({referrer:c});if(!r.error||/duplicate|unique/i.test((r.error&&r.error.message)||''))ls('fnref',null)}catch(e){}}
+var setUser1=setUser;setUser=async function(u){await setUser1(u);await recRef(u)};
+shareApp=function(){var u=refLink();if(navigator.share)navigator.share({title:'FaithNotes',text:'FaithNotes: Your Faith. Your Notes. Your Growth. Join me:',url:u}).catch(function(){});else{try{navigator.clipboard.writeText(u);flash('Your invite link is copied')}catch(e){}}};
+function copyRef(){try{navigator.clipboard.writeText(refLink());flash('Invite link copied')}catch(e){flash(refLink())}}
+async function refCount(){var el=$('rcnt');if(!el||!sb||!user)return;try{var r=await sb.from('referrals').select('*',{count:'exact',head:true});el.textContent=r.error?'—':String(r.count||0);var m=$('rmsg');if(m&&!r.error){var c=r.count||0;m.textContent=c===0?'Share your link to bring your first person.':c<5?'Great start. Keep inviting!':c<10?'You are spreading the word. Thank you!':'You are a FaithNotes champion!'}}catch(e){el.textContent='—'}}
+var draw2=draw;draw=function(){draw2();if((location.hash.slice(1)||'home')==='me')refCount()};
+var me3=me;me=function(){return me3().replace('<h2>Share and backup</h2>','<h2>Your invites</h2><div class="card" style="text-align:center"><b style="font-size:34px;color:var(--g)" id="rcnt">…</b><small>people you have brought to FaithNotes</small><small id="rmsg"></small><div class="row" style="margin-top:10px"><button onclick="shareApp()">Invite friends</button><button class="o" onclick="copyRef()">Copy link</button></div></div><h2>Share and backup</h2>')};
+
+/* ---- v9: offline Bible, privacy, delete account, app lock ---- */
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open('fnbible',1);r.onupgradeneeded=function(){r.result.createObjectStore('b')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function idbGet(k){return idb().then(function(db){return new Promise(function(res,rej){var q=db.transaction('b').objectStore('b').get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function idbSet(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('b','readwrite');t.objectStore('b').put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
+var getCh0=getCh;getCh=async function(t,b,c){try{var d=await idbGet(t+':'+b);if(d&&d[c-1]&&d[c-1].length)return d[c-1].map(function(x){return{verse:x[0],text:x[1]}})}catch(e){}return getCh0(t,b,c)};
+function cleanBT(t){return String(t||'').replace(/<S>[\s\S]*?<\/S>/gi,'').replace(/<sup>[\s\S]*?<\/sup>/gi,'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()}
+var dlBusy=false;
+async function dlBible(t){if(dlBusy)return;var st=$('dls');if(ls('fndl'+t)&&!confirm(t+' is already saved. Download it again?'))return;dlBusy=true;
+  try{st.textContent='Downloading '+t+'… this can take a minute. Keep the app open.';var r=await fetch('https://bolls.life/static/translations/'+t+'.json');if(!r.ok)throw new Error('Server '+r.status);var a=await r.json();if(!Array.isArray(a)||a.length<20000)throw new Error('Unexpected file');
+    st.textContent='Saving '+t+' on your device…';var bk={};a.forEach(function(v){var x=bk[v.book]=bk[v.book]||[],c=x[v.chapter-1]=x[v.chapter-1]||[];c.push([v.verse,cleanBT(v.text)])});
+    for(var b=1;b<=66;b++)if(bk[b])await idbSet(t+':'+(b-1),bk[b]);
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    ls('fndl'+t,'1');dlBusy=false;draw();flash(t+' saved. It now works offline.');return}
+  catch(e){var m=(e&&e.message)||'check your internet';if(st)st.textContent='Download failed: '+m}
+  dlBusy=false}
+function dlCard(){var s=function(t){return ls('fndl'+t)?'✓ '+t+' saved':'Download '+t};return '<h2>Offline Bible</h2><div class="card"><b>Read the whole Bible without internet</b><small>Each translation is a large download (several MB). Use Wi-Fi if you can. You only do this once, and Bible search then works offline too.</small><div class="row" style="margin-top:8px"><button class="o" onclick="dlBible(\'KJV\')">'+s('KJV')+'</button><button class="o" onclick="dlBible(\'WEB\')">'+s('WEB')+'</button></div><small id="dls"></small></div>'}
+var bible2=bible;bible=function(){return bible2().replace('<div style="height:190px"></div>',dlCard()+'<div style="height:190px"></div>')};
+async function localSearch(q){var w=q.toLowerCase().split(/\s+/).filter(Boolean),out=[];
+  for(var b=0;b<66&&out.length<30;b++){var d=await idbGet(rd.t+':'+b);if(!d)continue;
+    for(var c=0;c<d.length&&out.length<30;c++){var ch=d[c];if(!ch)continue;
+      for(var i=0;i<ch.length&&out.length<30;i++){var lt=ch[i][1].toLowerCase();if(w.every(function(x){return lt.indexOf(x)>-1}))out.push({book:b+1,chapter:c+1,verse:ch[i][0],text:ch[i][1]})}}}
+  return out}
+function privacy(){var P=[['What we keep','Your email. Your name, phone number and photo if you add them. Your notes, saved scriptures, highlights, prayers and tasks. Messages, ratings and suggestions you send us. Who invited you, if you joined through an invite link.'],
+  ['Where it lives','On your device and in the FaithNotes database. Other users cannot see your notes or prayers.'],
+  ['Who can see it','Other users cannot. The people who run FaithNotes can technically access the database. We do not sell your data, show ads, or use your notes to train AI.'],
+  ['Other services','Bible text and Bible search come from free services (bible-api.com and bolls.life). The chapter you open and the words you search are sent to them. After you download the Bible for offline use, reading and search stay on your device. Contact messages, ratings and suggestions are also sent by email through EmailJS.'],
+  ['Your choices','Download all your data from your Account page. Turn on an app lock PIN. Delete your account and everything in it, permanently, from your Account page.'],
+  ['Contact','faithnote.contact@gmail.com']];
+  return '<div class="top"><button class="x" onclick="location.hash=user?\'home\':\'\'">← Back</button><span></span></div><h1>Privacy</h1><p class="sub">Last updated December 2026</p>'+P.map(function(p){return '<div class="card"><b>'+p[0]+'</b><small>'+esc(p[1])+'</small></div>'}).join('')}
+async function hp(p){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn|'+(ls('fnu')||'')+'|'+p));return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+async function pinOn(){var p=(($('np')||{}).value||'').trim();if(!/^\d{4,6}$/.test(p)){flash('Use 4 to 6 digits');return}ls('fnpin',await hp(p));flash('App lock is on');draw()}
+async function pinOff(){var p=prompt('Enter your PIN to turn off app lock');if(p===null)return;if(await hp(p.trim())===ls('fnpin')){ls('fnpin',null);flash('App lock is off');draw()}else flash('Wrong PIN')}
+function showLock(){if(!ls('fnpin')||$('lk'))return;var d=document.createElement('div');d.id='lk';
+  d.innerHTML='<div class="auth" style="padding-top:18vh"><div class="logo">✝</div><h1>FaithNotes</h1><p class="sub">Enter your PIN</p><input id="lp" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" onkeydown="if(event.key===\'Enter\')unlock()" style="text-align:center;max-width:220px"><div><button onclick="unlock()" style="margin-top:8px">Unlock</button></div><p><button class="x" onclick="lockOut()">Forgot PIN? Sign out</button></p><p id="lm" class="sub"></p></div>';
+  document.body.appendChild(d);setTimeout(function(){var i=$('lp');if(i)i.focus()},60)}
+async function unlock(){var p=(($('lp')||{}).value||'').trim();if(await hp(p)===ls('fnpin')){$('lk').remove()}else{$('lm').textContent='Wrong PIN';$('lp').value=''}}
+async function lockOut(){await logout();if(!user){var d=$('lk');if(d)d.remove()}}
+var hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>30000)showLock()});
+showLock();
+async function delAcc(){var t=prompt('This permanently deletes your account and all your notes, prayers and scriptures. Type DELETE to confirm.');if(t!=='DELETE'){if(t!==null)flash('Nothing was deleted');return}
+  try{var r=await sb.rpc('delete_my_account');if(r.error)throw r.error}catch(e){alert('Could not delete your account: '+((e&&e.message)||e));return}
+  try{await sb.auth.signOut()}catch(e){}
+  S={notes:[],verses:[],prayers:[],tasks:[],marks:[]};SNAP={};['fn','fns','fnu','fne','fnn','fna','fnp','fnpin','fnref','fnrt','fnop','fnrn'].forEach(function(k){ls(k,null)});user=null;draw();flash('Your account was deleted')}
+function lockCard(){return '<h2>App lock</h2><div class="card"><b>Protect FaithNotes with a PIN</b><small>Asks for your PIN when you open the app or return after a short break.</small>'+(ls('fnpin')?'<button class="o" onclick="pinOff()" style="margin-top:8px">Turn off app lock</button>':'<input id="np" type="password" inputmode="numeric" maxlength="6" placeholder="Choose a 4 to 6 digit PIN" style="margin-top:8px"><button onclick="pinOn()">Turn on app lock</button>')+'</div>'}
+var me4=me;me=function(){return me4().replace('<h2>Support</h2>',lockCard()+'<h2>Support</h2>')+'<button class="x" onclick="delAcc()" style="width:100%;margin-top:10px;color:#c0392b">Delete my account</button><p class="sub" style="text-align:center"><a href="#privacy">Privacy</a></p>'};
+var auth1=auth;auth=async function(n){if(n&&($('pw').value||'').length<8){$('am').textContent='Use at least 8 characters for your password.';return}await auth1(n)};
+var av0=authView;authView=function(){return av0().replace('<p id="am" class="sub"></p>','<p id="am" class="sub"></p><p class="sub"><a href="#privacy">Privacy</a></p>')};
+
+var URL_='https://wtaxlzrjnjyqklynefjg.supabase.co',KEY_='sb_publishable_hmK1fyL3Zf8Kgx32l65Hbw_wDFiBfY_';
+var sb=null,user,stat='',SNAP={},sbusy=false,stimer=null,dip=null,KEYS=['notes','verses','prayers','tasks','marks'];
+try{sb=supabase.createClient(URL_,KEY_)}catch(e){}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+try{SNAP=JSON.parse(ls('fns')||'{}')}catch(e){}
+function setSt(t){stat=t;var e=$('st');if(e)e.textContent=t}
+function schedSync(){clearTimeout(stimer);stimer=setTimeout(sync,2000)}
+function toDT(i){if(!i)return '';var d=new Date(i),p=function(n){return ('0'+n).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
+function toR(k,r){var o={id:r.id,user_id:user.id,deleted:false};
+  if(k==='notes'){o.title=r.title;o.church=r.church;o.preacher=r.preacher;o.note_date=r.date||null;o.type=r.type;o.scriptures=r.scr;o.mode=r.mode;o.body=r.body}
+  else if(k==='verses'){o.ref=r.ref;o.text=r.text}
+  else if(k==='prayers'){o.topic=r.topic;o.category=r.cat;o.status=r.status}else if(k==='marks'){o.ref=r.ref;o.color=r.color;o.note=r.note}
+  else{o.title=r.title;o.done=!!r.done;o.due=r.due?new Date(r.due).toISOString():null;o.timer_mins=r.mins||0}
+  return o}
+function fromR(k,r){
+  if(k==='notes')return{title:r.title,church:r.church,preacher:r.preacher,date:r.note_date||'',type:r.type,scr:r.scriptures,mode:r.mode,body:r.body};
+  if(k==='verses')return{ref:r.ref,text:r.text};
+  if(k==='prayers')return{topic:r.topic,cat:r.category,status:r.status,date:(r.created_at||'').slice(0,10)};
+  if(k==='marks')return{ref:r.ref,color:r.color,note:r.note};return{title:r.title,done:r.done,due:toDT(r.due),mins:r.timer_mins}}
+function sig(k,l){return JSON.stringify(toR(k,l))}
+async function sync(){
+  if(!sb||!user||sbusy)return;
+  if(!navigator.onLine){setSt('Offline');return}
+  sbusy=true;setSt('Syncing…');var changed=false;
+  try{
+    try{var pf=await sb.from('profiles').select('*').maybeSingle();if(pf.data){if(!ls('fnn')&&pf.data.name)ls('fnn',pf.data.name);if(!ls('fna')&&pf.data.avatar)ls('fna',pf.data.avatar);if(!ls('fnp')&&pf.data.phone)ls('fnp',pf.data.phone)}else if(ls('fnn')||ls('fna')||ls('fnp'))saveProfile()}catch(e){}
+    for(var ki=0;ki<KEYS.length;ki++){var k=KEYS[ki];S[k]=S[k]||[];
+      var q=await sb.from(k).select('*');if(q.error)throw q.error;
+      var rem={},ids={},up=[],dels=[];
+      q.data.forEach(function(r){rem[r.id]=r;ids[r.id]=1});
+      S[k].forEach(function(l){ids[l.id]=1});
+      Object.keys(SNAP).forEach(function(s){if(s.indexOf(k+':')===0)ids[s.slice(k.length+1)]=1});
+      Object.keys(ids).forEach(function(id){
+        var key=k+':'+id,L=S[k].find(function(x){return x.id===id}),R=rem[id],s=SNAP[key],lc=L&&(!s||sig(k,L)!==s.l);
+        if(R&&!R.deleted){
+          if(!L){if(!s){var n=Object.assign({id:id},fromR(k,R));S[k].push(n);changed=true;SNAP[key]={l:sig(k,n),u:R.updated_at}}else dels.push(id)}
+          else if(lc)up.push(L);
+          else if(s.u!==R.updated_at){Object.assign(L,fromR(k,R));changed=true;SNAP[key]={l:sig(k,L),u:R.updated_at}}
+        }else if(R&&R.deleted){
+          if(L&&!lc){S[k]=S[k].filter(function(x){return x!==L});changed=true;delete SNAP[key]}
+          else if(L)up.push(L);else delete SNAP[key]
+        }else{if(L)up.push(L);else delete SNAP[key]}
+      });
+      if(up.length){var r=await sb.from(k).upsert(up.map(function(l){return toR(k,l)}),{onConflict:'user_id,id'}).select();if(r.error)throw r.error;
+        r.data.forEach(function(x){var l=S[k].find(function(y){return y.id===x.id});if(l)SNAP[k+':'+x.id]={l:sig(k,l),u:x.updated_at}})}
+      for(var di=0;di<dels.length;di++){var d=await sb.from(k).update({deleted:true}).eq('id',dels[di]);if(d.error)throw d.error;delete SNAP[k+':'+dels[di]]}
+    }
+    persist();ls('fns',JSON.stringify(SNAP));setSt('Synced');
+  }catch(e){lastErr=(e&&(e.message||e.details||e.code))||String(e);setSt('Sync failed, tap for details')}
+  sbusy=false;
+  if(changed&&(location.hash.slice(1)||'home')!=='bible'){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.isContentEditable)draw()}
+}
+function authView(){return '<h1>FaithNotes</h1><p class="sub">Your Faith. Your Notes. Your Growth.</p><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password"><div class="row"><button onclick="auth(0)">Sign in</button><button class="o" onclick="auth(1)">Create account</button></div><p id="am" class="sub"></p>'}
+async function auth(n){var e=$('em').value.trim(),p=$('pw').value,m=$('am');m.textContent='Please wait…';
+  try{var r=n?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+    if(r.error){m.textContent=r.error.message;return}
+    if(!r.data.session){m.textContent='Check your email to confirm your account, then sign in.';return}
+    await setUser(r.data.session.user)}
+  catch(x){m.textContent='Could not connect. Check your internet and try again.'}}
+async function setUser(u){
+  if(ls('fnu')&&ls('fnu')!==u.id){S={notes:[],verses:[],prayers:[],tasks:[],marks:[]};SNAP={};persist();ls('fns','{}');ls('fnn',null);ls('fna',null);ls('fnp',null)}
+  ls('fnu',u.id);ls('fne',u.email||'');user=u;draw();sync()}
+async function logout(){
+  if(!navigator.onLine){alert('Go online to sign out, so your notes are saved first.');return}
+  await sync();if(stat!=='Synced'){alert('Your notes could not be saved yet. Try again in a moment.');return}
+  try{await sb.auth.signOut()}catch(e){}
+  S={notes:[],verses:[],prayers:[],tasks:[],marks:[]};SNAP={};ls('fn',null);ls('fns',null);ls('fnu',null);ls('fne',null);ls('fnn',null);ls('fna',null);ls('fnp',null);ls('fnpin',null);clearAtt();user=null;draw()}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dip=e;INSTALL='<h2>Install</h2><div class="card"><b>Install FaithNotes on this device</b><small>Opens like a normal app, even offline.</small><button onclick="inst()" style="margin-top:8px">Install app</button></div>';draw()});
+function inst(){if(dip){dip.prompt();dip=null}}
+addEventListener('online',function(){sync()});setInterval(function(){sync()},30000);
+
+if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js')});
+
+/* ---- v10: guest mode and Profile tab ---- */
+var authReady=false;
+NAVI=[['home','⌂','Home'],['notes','✎','Notes'],['bible','✝','Bible'],['prayer','✦','Prayer'],['todo','✓','To-do']];
+renderNav=function(v){var n=$('nav'),bib=v==='bible';n.className=bib?'bib':'';
+  n.innerHTML=NAVI.map(function(t){var on=(t[0]===v||(v==='note'&&t[0]==='notes'))?' on':'';
+    if(t[0]==='bible')return '<a href="#bible" class="bb'+on+'"><i><svg viewBox="0 0 24 24" width="36" height="36"><path d="M10 1.5h4V8h6.5v4H14v10.5h-4V12H3.5V8H10z" fill="currentColor"/></svg></i>Bible</a>';
+    return '<a href="#'+t[0]+'" class="'+on.trim()+'"><span>'+t[1]+'</span>'+t[2]+'</a>'}).join('')+(bib?'<button id="tabh" onclick="tabT()">⌃</button>':'')};
+hp=async function(p){var salt=ls('fnps')!==null?ls('fnps'):(ls('fnu')||'');var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn|'+salt+'|'+p));return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')};
+pinOn=async function(){var p=(($('np')||{}).value||'').trim();if(!/^\d{4,6}$/.test(p)){flash('Use 4 to 6 digits');return}ls('fnps',ls('fnu')||'');ls('fnpin',await hp(p));flash('App lock is on');draw()};
+var GBN='<div class="card" style="border-left:4px solid var(--au)"><b>Back up and sync your notes</b><small>Sign in to keep your notes safe and use them on other devices. Notes you write now will move into your account.</small><button onclick="location.hash=\'signin\'" style="margin-top:8px">Sign in or create account</button></div>';
+var home3=home;home=function(){return home3()};
+function signin(){return '<div class="top"><button class="x" onclick="location.hash=\'home\'">← Back</button><span></span></div><p class="sub" style="margin-top:10px">Signing in is optional. It backs up your notes and lets you use them on other devices. Notes you made as a guest will move into your account.</p>'+authView()}
+function guestMe(){return '<div class="top"><button class="x" onclick="location.hash=\'home\'">← Back</button><button class="x" onclick="theme()">◐</button></div><div class="auth" style="padding-top:0"><div class="logo">✝</div></div><h1 style="text-align:center">Guest</h1><p class="sub" style="text-align:center">Your notes are saved on this device only.</p><div class="card"><b>Back up and sync</b><small>Sign in to keep your notes safe and use them on other devices. Notes you made as a guest will move into your account.</small><button onclick="location.hash=\'signin\'" style="margin-top:8px">Sign in or create account</button></div>'+lockCard()+'<h2>Spiritual Guide</h2>'+GC+'<p class="sub" style="text-align:center;margin-top:14px"><a href="#privacy">Privacy</a> · <a href="mailto:faithnote.support@gmail.com">Support</a></p>'}
+var me5=me;me=function(){return user?me5():guestMe()};
+var draw3=draw;draw=function(){draw3();if((location.hash.slice(1)||'home')==='signin'&&user)location.hash='me'};
+
+/* ---- v11 (Phase 2): notes upgrade, header avatar, centre Bible button ---- */
+head=function(t,s){var a=ls('fna'),ic=a?'<img src="'+esc(a)+'">':(user?ini():'☺');
+  return '<div class="top"><div class="hl"><button class="av" onclick="location.hash=\'me\'" title="'+(user?'Profile':'Sign in')+'">'+ic+'</button><div><h1>'+t+'</h1><p class="sub">'+s+' <small id="st" onclick="location.hash=\'me\'" style="cursor:pointer">'+stat+'</small></p></div></div><button class="x" onclick="theme()" title="Light or dark">◐</button></div>'};
+var bible3=bible;bible=function(){return bible3().replace('<div id="bsr">','<div class="row" style="margin:6px 0"><button class="o" onclick="location.hash=\'verses\'">★ Saved verses ('+S.verses.length+')</button></div><div id="bsr">')};
+var verses0=verses;verses=function(){return '<div class="top"><button class="x" onclick="location.hash=\'bible\'">← Bible</button><span></span></div>'+verses0()};
+var VT=/<div>(<b>\d+<\/b>Verses<\/div>)/;
+var home4=home;home=function(){return home4().replace('<h2>Recent notes</h2>',PLANCARD+'<h2>Recent notes</h2>').replace(VT,'<div onclick="location.hash=\'verses\'" style="cursor:pointer">$1')};
+var me6=me;me=function(){return me6().replace(VT,'<div onclick="location.hash=\'verses\'" style="cursor:pointer">$1')};
+noteCard=function(n){var pl=n.type==='Plain note';return '<div class="card" onclick="location.hash=\'note-'+n.id+'\'"><b>'+esc(n.title||'Untitled note')+'</b><small>'+(pl?'Note':esc(n.church||'Church'))+' · '+esc(n.date)+(!pl&&n.preacher?' · '+esc(n.preacher):'')+'</small></div>'};
+/* body format: <!--r2{meta}--> + html. meta holds font, size and attachments. Older notes still open. */
+function parseBody(b){b=b||'';var m=b.match(/^<!--r2(\{[\s\S]*?\})-->/);if(m){var meta={};try{meta=JSON.parse(m[1])}catch(e){}return{meta:meta,html:b.slice(m[0].length)}}if(b.indexOf('<!--r-->')===0)return{meta:{},html:b.slice(8)};return{meta:{},html:esc(b).replace(/\n/g,'<br>')}}
+function packBody(html,meta){return '<!--r2'+JSON.stringify(meta||{}).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')+'-->'+html}
+txt=function(b){return new DOMParser().parseFromString(parseBody(b).html,'text/html').body.textContent};
+clean=function(h){var d=new DOMParser().parseFromString(h,'text/html').body,ok='B STRONG I EM U MARK BR DIV P UL OL LI H3 SPAN TABLE TBODY THEAD TR TD TH'.split(' '),cl=['ck','cb','on','done','tbl'];
+  (function w(n){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===1){if(/^(SCRIPT|STYLE)$/.test(c.tagName)){c.remove();return}w(c);
+    if(ok.indexOf(c.tagName)<0)c.replaceWith.apply(c,[].slice.call(c.childNodes));
+    else{var keep=(c.getAttribute('class')||'').split(/\s+/).filter(function(x){return cl.indexOf(x)>-1}).join(' '),ce=c.getAttribute('contenteditable')==='false';[].slice.call(c.attributes).forEach(function(a){c.removeAttribute(a.name)});if(keep)c.setAttribute('class',keep);if(ce&&/^(SPAN|DIV)$/.test(c.tagName))c.setAttribute('contenteditable','false')}}
+    else if(c.nodeType!==3)c.remove()})})(d);return d.innerHTML};
+var FF={serif:"Georgia,'Times New Roman',serif",sans:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",mono:"ui-monospace,Menlo,Consolas,monospace",hand:"'Segoe Print','Bradley Hand','Comic Sans MS',cursive"},FS=[14,16,18,21,25],svt=null;
+function rtStyle(m){return 'font-family:'+(FF[m.ff]||FF.serif)+';font-size:'+(m.fs||16)+'px'}
+function curHtml(){var r=$('rt');return r?r.innerHTML:parseBody(cur.body).html}
+function svMark(){var s=$('sv');if(!s)return;s.textContent='Saving…';clearTimeout(svt);svt=setTimeout(function(){s.textContent='Saved ✓'},500)}
+function saveRT(){cur.body=packBody(curHtml(),parseBody(cur.body).meta);save();svMark()}
+function metaSet(k,v){var p=parseBody(cur.body);p.meta[k]=v;cur.body=packBody(curHtml(),p.meta);save();svMark();var r=$('rt');if(r)r.setAttribute('style',rtStyle(p.meta))}
+function fsStep(d){var m=parseBody(cur.body).meta,i=FS.indexOf(m.fs||16);if(i<0)i=1;i=Math.max(0,Math.min(FS.length-1,i+d));metaSet('fs',FS[i])}
+function saveNow(){saveRT();sync();flash('Saved')}
+function setKind(pl){cur.type=pl?'Plain note':'Sunday Service';save();draw()}
+function fm(c){var r=$('rt');if(r)r.focus();document.execCommand(c)}
+function hdg(){var r=$('rt');if(r)r.focus();var n=getSelection().anchorNode,el=n&&(n.nodeType===1?n:n.parentNode);document.execCommand('formatBlock',false,el&&el.closest&&el.closest('h3')?'div':'h3')}
+function ckAdd(){var r=$('rt');if(r)r.focus();document.execCommand('insertHTML',false,'<div class="ck"><span class="cb" contenteditable="false"></span>&nbsp;</div>')}
+function tblAdd(){var v=prompt('Table size as rows,columns','3,3');if(v===null)return;var a=v.split(/[ ,x]+/).map(Number),R=Math.min(Math.max(a[0]||3,1),20),C=Math.min(Math.max(a[1]||3,1),8),t='<table class="tbl"><tbody>';for(var i=0;i<R;i++){t+='<tr>';for(var j=0;j<C;j++)t+='<td><br></td>';t+='</tr>'}var r=$('rt');if(r)r.focus();document.execCommand('insertHTML',false,t+'</tbody></table><div><br></div>')}
+function tOp(o){var n=getSelection().anchorNode,el=n&&(n.nodeType===1?n:n.parentNode),td=el&&el.closest&&el.closest('td,th');if(!td)return;var tr=td.parentNode,tb=tr.closest('table');
+  if(o==='row'){var r=tr.cloneNode(true);[].forEach.call(r.children,function(c){c.innerHTML='<br>'});tr.after(r)}
+  else if(o==='col'){var i=[].indexOf.call(tr.children,td);[].forEach.call(tb.rows,function(r){var c=document.createElement('td');c.innerHTML='<br>';r.children[i].after(c)})}
+  else tb.remove();saveRT()}
+hlt=function(){var s=getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0),rt=$('rt');if(!rt||!rt.contains(r.commonAncestorContainer))return;var n=s.anchorNode,mk=n&&(n.nodeType===1?n:n.parentNode).closest('mark');
+  if(mk)mk.replaceWith.apply(mk,[].slice.call(mk.childNodes));else if(!r.collapsed){var m=document.createElement('mark');m.appendChild(r.extractContents());r.insertNode(m)}saveRT()};
+function onRT(){var rt=$('rt');[].forEach.call(rt.querySelectorAll('.ck'),function(d){if(!d.querySelector('.cb')){var s=document.createElement('span');s.className='cb';s.setAttribute('contenteditable','false');d.insertBefore(s,d.firstChild)}});saveRT()}
+function ckClick(e){var t=e.target;if(t.classList&&t.classList.contains('cb')){t.classList.toggle('on');var p=t.parentNode;if(p&&p.classList)p.classList.toggle('done',t.classList.contains('on'));saveRT()}}
+document.addEventListener('selectionchange',function(){var t=$('tt');if(!t)return;var n=getSelection().anchorNode,el=n&&(n.nodeType===1?n:n.parentNode);t.style.display=(el&&el.closest&&el.closest('#rt td,#rt th'))?'inline-flex':'none'});
+body=function(){var p=parseBody(cur.body),m=p.meta,T=[['fm(\'bold\')','<b>B</b>'],['fm(\'italic\')','<i>I</i>'],['fm(\'underline\')','<u>U</u>'],['hlt()','▮ Mark'],['hdg()','H'],['fm(\'insertUnorderedList\')','• List'],['ckAdd()','☑ Check'],['tblAdd()','▦ Table']];
+  return '<div class="tb" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()">'+T.map(function(t){return '<button onclick="'+t[0]+'">'+t[1]+'</button>'}).join('')+'<span id="tt" style="display:none;gap:6px"><button onclick="tOp(\'row\')">+Row</button><button onclick="tOp(\'col\')">+Col</button><button onclick="tOp(\'del\')">✕Table</button></span></div>'
+  +'<div class="tb"><select onchange="metaSet(\'ff\',this.value)">'+[['serif','Serif'],['sans','Sans'],['mono','Mono'],['hand','Handwriting']].map(function(f){return '<option value="'+f[0]+'"'+((m.ff||'serif')===f[0]?' selected':'')+'>'+f[1]+'</option>'}).join('')+'</select><button onclick="fsStep(-1)">A−</button><button onclick="fsStep(1)">A+</button><button onclick="openDraw()">✎ Draw</button><button onclick="$(\'fp\').click()">Photo</button><button onclick="$(\'fi\').click()">File</button></div>'
+  +'<input id="fi" type="file" hidden multiple onchange="attAdd(this.files);this.value=\'\'"><input id="fp" type="file" accept="image/*" hidden multiple onchange="attAdd(this.files);this.value=\'\'">'
+  +'<div id="rt" class="rt'+(cur.mode==='lines'?' ruled':'')+'" contenteditable="true" data-ph="Start writing…" style="'+rtStyle(m)+'">'+clean(p.html)+'</div><div id="att"></div>'};
+editor=function(id){cur=S.notes.find(function(n){return n.id===id});if(!cur)return notes();var n=cur,pl=n.type==='Plain note',
+  types=['Sunday Service','Bible Study','Midweek Service','Special Programme'].map(function(t){return '<option'+(n.type===t?' selected':'')+'>'+t+'</option>'}).join('');
+  var det=pl?'<button class="o" onclick="setKind(0)" style="margin:6px 0">+ Add sermon details</button>':'<div class="card" style="margin:6px 0"><div class="row"><b>Sermon details (optional)</b><button class="x" style="flex:none" onclick="setKind(1)">Remove details</button></div><div class="row"><input placeholder="Church" value="'+esc(n.church)+'" oninput="setF(\'church\',this.value)"><input placeholder="Preacher" value="'+esc(n.preacher)+'" oninput="setF(\'preacher\',this.value)"></div><div class="row"><input type="date" value="'+esc(n.date)+'" onchange="setF(\'date\',this.value)"><select onchange="setF(\'type\',this.value)">'+types+'</select></div><input placeholder="Main scriptures (e.g. Romans 8:28)" value="'+esc(n.scr)+'" oninput="setF(\'scr\',this.value)"></div>';
+  return '<div class="top"><button class="x" onclick="location.hash=\'notes\'">← Back</button><div style="white-space:nowrap"><small id="sv" class="sv">Saved ✓</small><button onclick="saveNow()" style="padding:6px 14px">Save</button> <button class="x" onclick="del()">Delete</button></div></div>'
+  +'<input id="f-title" placeholder="Title" value="'+esc(n.title)+'" oninput="setF(\'title\',this.value);svMark()" style="font-size:20px;font-weight:700;border:0;background:transparent;padding-left:0">'
+  +'<div class="tabs"><button class="'+(pl?'o':'')+'" onclick="setKind(0)">Sermon note</button><button class="'+(pl?'':'o')+'" onclick="setKind(1)">Plain note / Meditation</button></div>'+det
+  +'<div class="tabs"><button class="'+(n.mode==='text'?'':'o')+'" onclick="mode(\'text\')">Free text</button><button class="'+(n.mode==='lines'?'':'o')+'" onclick="mode(\'lines\')">Line by line</button></div><div id="ed">'+body()+'</div>'};
+/* ---- drawing ---- */
+var dw={tool:'pen',color:'#1f1f1f',size:4,ctx:null,hist:[]};
+function openDraw(){if($('dw'))return;var d=document.createElement('div');d.id='dw';
+  d.innerHTML='<div class="row" id="dwt">'+[['pen','Pen'],['pencil','Pencil'],['marker','Highlighter'],['eraser','Eraser']].map(function(t){return '<button class="'+(dw.tool===t[0]?'':'o')+'" onclick="dwTool(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div><div class="row" id="dwc">'+['#1f1f1f','#1f4d3a','#b8923a','#c0392b','#2d6cdf','#f5d000'].map(function(c){return '<button class="sw'+(dw.color===c?' on':'')+'" style="background:'+c+'" onclick="dwColor(\''+c+'\')"></button>'}).join('')+'<input type="range" min="1" max="30" value="'+dw.size+'" oninput="dw.size=+this.value" style="flex:1;margin:0"></div><canvas id="dc"></canvas><div class="row"><button class="o" onclick="dwUndo()">Undo</button><button class="o" onclick="dwClear()">Clear</button><button class="o" onclick="closeDraw()">Cancel</button><button onclick="dwSave()">Add to note</button></div>';
+  document.body.appendChild(d);var c=$('dc');c.width=c.clientWidth;c.height=c.clientHeight;var x=c.getContext('2d');dw.ctx=x;dw.hist=[];var down=false,lx=0,ly=0;
+  function pos(e){var r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+  c.onpointerdown=function(e){e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(z){}dwSnap();down=true;var p=pos(e);lx=p[0];ly=p[1];dwLine(lx,ly,lx+.01,ly)};
+  c.onpointermove=function(e){if(!down)return;var p=pos(e);dwLine(lx,ly,p[0],p[1]);lx=p[0];ly=p[1]};
+  c.onpointerup=c.onpointercancel=function(){down=false}}
+function dwLine(a,b,c,d){var x=dw.ctx,t=dw.tool;x.save();x.lineCap='round';x.lineJoin='round';x.strokeStyle=dw.color;x.lineWidth=dw.size;x.globalAlpha=1;x.globalCompositeOperation='source-over';
+  if(t==='pencil'){x.globalAlpha=.55;x.lineWidth=Math.max(1,dw.size*.7)}else if(t==='marker'){x.globalAlpha=.3;x.lineWidth=dw.size*3.5;x.lineCap='butt'}else if(t==='eraser'){x.globalCompositeOperation='destination-out';x.lineWidth=dw.size*3}
+  x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.restore()}
+function dwSnap(){var c=$('dc');dw.hist.push(dw.ctx.getImageData(0,0,c.width,c.height));if(dw.hist.length>15)dw.hist.shift()}
+function dwUndo(){var s=dw.hist.pop();if(s)dw.ctx.putImageData(s,0,0)}
+function dwClear(){var c=$('dc');dwSnap();dw.ctx.clearRect(0,0,c.width,c.height)}
+function dwTool(t){dw.tool=t;[].forEach.call(document.querySelectorAll('#dwt button'),function(b,i){b.className=['pen','pencil','marker','eraser'][i]===t?'':'o'})}
+function dwColor(c){dw.color=c;if(dw.tool==='eraser')dwTool('pen');[].forEach.call(document.querySelectorAll('#dwc .sw'),function(b){b.classList.toggle('on',b.style.background.replace(/\s/g,'')===c||rgb2hex(b.style.backgroundColor)===c)})}
+function rgb2hex(s){var m=(s||'').match(/\d+/g);return m?'#'+m.slice(0,3).map(function(x){return('0'+(+x).toString(16)).slice(-2)}).join(''):''}
+function closeDraw(){var d=$('dw');if(d)d.remove()}
+function dwSave(){var c=$('dc'),e=document.createElement('canvas');e.width=c.width;e.height=c.height;var x=e.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,e.width,e.height);x.drawImage(c,0,0);e.toBlob(function(b){closeDraw();if(b)attAddBlob(b,'drawing-'+Date.now()+'.jpg','image/jpeg')},'image/jpeg',.85)}
+/* ---- attachments: kept on the device, uploaded to Supabase Storage when signed in ---- */
+idb=function(){return new Promise(function(res,rej){var r=indexedDB.open('fnbible',2);r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('b'))d.createObjectStore('b');if(!d.objectStoreNames.contains('att'))d.createObjectStore('att')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})};
+function sg(s,k){return idb().then(function(db){return new Promise(function(res,rej){var q=db.transaction(s).objectStore(s).get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function sp(s,k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
+function sd(s,k){return idb().then(function(db){return new Promise(function(res){var t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);t.oncomplete=function(){res()};t.onerror=function(){res()}})})}
+function clearAtt(){try{idb().then(function(db){var t=db.transaction('att','readwrite');t.objectStore('att').clear()})}catch(e){}}
+function shrink(file,max,q){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('compress'))},'image/jpeg',q)};im.onerror=function(){rej(new Error('Could not read image'))};im.src=u})}
+function attTotal(){var t=0;S.notes.forEach(function(n){(parseBody(n.body).meta.att||[]).forEach(function(a){t+=a.size||0})});return t}
+async function attAdd(files){for(var i=0;i<files.length;i++){var f=files[i],name=(f.name||'file').slice(0,80),type=f.type||'application/octet-stream',blob=f;
+    try{if(/^image\//.test(type)){blob=await shrink(f,1280,.72);if(blob.size>350000)blob=await shrink(f,1000,.6);if(blob.size>350000)blob=await shrink(f,800,.5);type='image/jpeg';name=name.replace(/\.[^.]+$/,'')+'.jpg'}
+      else if(f.size>2*1024*1024){flash(name+' is over 2 MB');continue}}catch(e){flash('Could not add '+name);continue}
+    await attAddBlob(blob,name,type)}}
+async function attAddBlob(blob,name,type){if(!cur)return;var m=parseBody(cur.body).meta;if((m.att||[]).length>=12){flash('Up to 12 attachments per note');return}
+  if(attTotal()+blob.size>20*1024*1024){flash('Storage limit reached (20 MB). Remove some attachments.');return}
+  var id=uid();await sp('att',id,blob);m.att=(m.att||[]).concat([{id:id,name:name,type:type,size:blob.size,path:''}]);cur.body=packBody(curHtml(),m);save();svMark();renderAtt();upAtt()}
+var upBusy=false;
+async function upAtt(){if(!sb||!user||!navigator.onLine||upBusy)return;upBusy=true;var any=false;
+  try{for(var i=0;i<S.notes.length;i++){var n=S.notes[i],p=parseBody(n.body),ch=false,A=p.meta.att||[];
+      for(var j=0;j<A.length;j++){var a=A[j];if(a.path)continue;var b=await sg('att',a.id);if(!b)continue;var r=await sb.storage.from('attachments').upload(user.id+'/'+a.id,b,{contentType:a.type,upsert:true});if(!r.error){a.path=user.id+'/'+a.id;ch=true}else lastErr='Upload: '+r.error.message}
+      if(ch){n.body=packBody((cur===n&&$('rt'))?$('rt').innerHTML:p.html,p.meta);any=true}}
+    if(any)save()}catch(e){}upBusy=false}
+var sync0=sync;sync=async function(){await sync0();upAtt()};
+async function attBlob(a){var b=await sg('att',a.id);if(b)return b;if(a.path&&sb){try{var r=await sb.storage.from('attachments').download(a.path);if(!r.error&&r.data){await sp('att',a.id,r.data);return r.data}}catch(e){}}return null}
+async function renderAtt(){var el=$('att');if(!el||!cur)return;var A=parseBody(cur.body).meta.att||[];if(!A.length){el.innerHTML='';return}
+  el.innerHTML='<h2>Attachments</h2><div class="gal">'+A.map(function(a){return '<div class="ai"><div class="at" id="at-'+a.id+'" onclick="attOpen(\''+a.id+'\')">…</div><button class="x" onclick="attDel(\''+a.id+'\')">✕</button><div>'+esc(a.name)+'</div><small>'+Math.round((a.size||0)/1024)+' KB'+(a.path?'':' · waiting to upload')+'</small></div>'}).join('')+'</div>';
+  for(var i=0;i<A.length;i++){var a=A[i],b=await attBlob(a),t=$('at-'+a.id);if(!t)continue;if(!b){t.textContent='⚠';continue}
+    if(/^image\//.test(a.type))t.innerHTML='<img src="'+URL.createObjectURL(b)+'">';else t.textContent='📄'}}
+async function attOpen(id){var a=(parseBody(cur.body).meta.att||[]).find(function(x){return x.id===id});if(!a)return;var b=await attBlob(a);if(!b){flash('File not available yet');return}var u=URL.createObjectURL(b);
+  if(/^image\//.test(a.type)){var d=document.createElement('div');d.id='lb';d.onclick=function(){d.remove()};d.innerHTML='<img src="'+u+'">';document.body.appendChild(d)}
+  else{var l=document.createElement('a');l.href=u;l.download=a.name;document.body.appendChild(l);l.click();l.remove()}}
+async function attDel(id){var m=parseBody(cur.body).meta,a=(m.att||[]).find(function(x){return x.id===id});if(!a)return;m.att=m.att.filter(function(x){return x.id!==id});cur.body=packBody(curHtml(),m);save();svMark();sd('att',id);
+  if(a.path&&sb){try{sb.storage.from('attachments').remove([a.path])}catch(e){}}renderAtt()}
+var draw4=draw;draw=function(){draw4();var v=(location.hash.slice(1)||'home').split('-')[0];if(v==='note'&&cur){var rt=$('rt');if(rt){rt.addEventListener('input',onRT);rt.addEventListener('click',ckClick)}renderAtt()}};
+
+/* ---- v12: sign-in and install pop-ups (shown late, never nagging) ---- */
+var t0=Date.now();
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function isStandalone(){return !!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))}
+function installable(){return !isStandalone()&&!ls('fninst')&&(!!dip||isIOS())}
+function closeP(){var d=$('pp');if(d)d.remove()}
+function canPop(){if($('pp')||$('rm')||$('dw')||$('lk')||$('lb'))return false;var a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return false;var v=(location.hash.slice(1)||'home').split('-')[0];return v!=='signin'}
+function popBox(html){var d=document.createElement('div');d.id='pp';d.innerHTML='<div class="rbox">'+html+'</div>';document.body.appendChild(d);ls('fnlp',String(Date.now()))}
+function showSignPop(){popBox('<div class="logo" style="width:64px;height:64px;font-size:30px;margin-bottom:8px">✝</div><h1 style="font-size:21px">Keep your notes safe</h1><p class="sub">Create a free account to back up your notes and use FaithNotes on all your devices. Everything you have written moves into your account.</p><button onclick="signGo()" style="width:100%">Sign in or create account</button><div class="row" style="margin-top:8px"><button class="o" onclick="signLater(0)">Maybe later</button><button class="x" onclick="signLater(1)">Don\'t show again</button></div>')}
+function signGo(){closeP();ls('fnsn',String(Date.now()+864e5));location.hash='signin'}
+function signLater(never){closeP();ls('fnsd',String(never?3:(+ls('fnsd')||0)+1));ls('fnsn',String(Date.now()+3*864e5))}
+function showInstPop(){var ios=isIOS()&&!dip;
+  popBox('<div class="logo" style="width:64px;height:64px;font-size:30px;margin-bottom:8px">✝</div><h1 style="font-size:21px">Install FaithNotes</h1><p class="sub">'+(ios?'Add it to your home screen so it opens like an app. In Safari tap the Share button, then Add to Home Screen. In Chrome tap the Share button in the address bar, then Add to Home Screen.':'Add it to your phone so it opens like an app, even without internet.')+'</p>'+(ios?'':'<button onclick="instGo()" style="width:100%">Install app</button>')+'<div class="row" style="margin-top:8px"><button class="o" onclick="instLater(0)">'+(ios?'Got it':'Maybe later')+'</button><button class="x" onclick="instLater(1)">Don\'t show again</button></div>')}
+function instGo(){var d=dip;dip=null;closeP();ls('fnin',String(Date.now()+2*864e5));if(d){d.prompt();if(d.userChoice)d.userChoice.then(function(c){if(c.outcome==='accepted')ls('fninst','1')})}}
+function instLater(never){closeP();ls('fnid',String(never?3:(+ls('fnid')||0)+1));ls('fnin',String(Date.now()+5*864e5))}
+function popTick(){if(document.hidden||!authReady||!canPop())return;var now=Date.now(),at=+ls('fnat')||0,op=+ls('fnop')||0;
+  if(now-t0<90000||now-(+ls('fnlp')||0)<180000)return;
+  if(!user&&!ls('fnacct')&&(+ls('fnsd')||0)<3&&now>(+ls('fnsn')||0)&&(at>=240||op>=3)){showSignPop();return}
+  if(installable()&&(at>=420||op>=4)&&now>(+ls('fnin')||0)&&(+ls('fnid')||0)<3)showInstPop()}
+var setUser2=setUser;setUser=async function(u){ls('fnacct','1');closeP();await setUser2(u)};
+var openRate1=openRate;openRate=function(){if($('pp'))return;openRate1()};
+addEventListener('appinstalled',function(){ls('fninst','1');closeP()});
+setInterval(function(){if(!document.hidden)ls('fnat',String((+ls('fnat')||0)+15))},15000);
+setInterval(popTick,20000);
+
+/* ---- v13: header, trash/undo/swipe/pins, streak, alarm song, reminders, translations, plans ---- */
+var TK=['notes','tasks','prayers'],V3=null,undoFn=null,tT=null,swiped=0,tpSel=0,remSn=0;
+var TR=[['KJV','King James Version'],['WEB','World English Bible'],['BSB','Berean Standard Bible'],['ASV','American Standard Version'],['YLT','Young’s Literal Translation']];
+if(rd.cmp&&!rd.t2){rd.t2=rd.t==='KJV'?'WEB':'KJV'}rd.cmp=0;if(!rd.t2)rd.t2='';
+/* new columns only sync once the Phase 3 SQL has been run */
+var toR1=toR;toR=function(k,r){var o=toR1(k,r);if(V3&&TK.indexOf(k)>=0){o.trashed_at=r.tr?new Date(r.tr).toISOString():null;if(k==='notes')o.pinned=!!r.pin}return o};
+var fromR1=fromR;fromR=function(k,R){var o=fromR1(k,R);if(V3&&TK.indexOf(k)>=0){o.tr=R.trashed_at?Date.parse(R.trashed_at):0;if(k==='notes')o.pin=!!R.pinned}return o};
+var sync1=sync;sync=async function(){if(sb&&user&&V3===null&&navigator.onLine){try{var q=await sb.from('notes').select('pinned,trashed_at').limit(1);V3=!q.error}catch(e){}}await sync1()};
+/* ---- dates and streak (days are saved as small rows in the marks table, so they sync) ---- */
+function dkey(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function pd(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function addDays(s,n){var d=pd(s);d.setDate(d.getDate()+n);return dkey(d)}
+function dayDiff(a,b){return Math.round((pd(b)-pd(a))/864e5)}
+function dayBits(k){var m=mkOf('d'+k);return m?(+m.note||0):0}
+function act(f){var k=dkey(),b=dayBits(k);if(b&f)return;var m=mkOf('d'+k);if(!m){m={id:'d'+k,ref:'day',color:'',note:'0'};S.marks.push(m)}m.note=String(b|f);save()}
+function streakInfo(){var d=new Date(),has=dayBits(dkey(d))>0,n=0;if(!has)d.setDate(d.getDate()-1);while(dayBits(dkey(d))>0){n++;d.setDate(d.getDate()-1)}
+  var days=(S.marks||[]).filter(function(m){return m.id.charAt(0)==='d'&&(+m.note)>0}).map(function(m){return m.id.slice(1)}).sort(),best=0,run=0,prev=null;
+  days.forEach(function(x){run=(prev&&dayDiff(prev,x)===1)?run+1:1;if(run>best)best=run;prev=x});return{n:n,best:Math.max(best,n),today:has}}
+function streakBtn(){var s=streakInfo();return '<button class="stk'+(s.today?' on':'')+'" onclick="streakOpen()" title="Your streak"><span>🔥</span><b>'+s.n+'</b></button>'}
+head=function(t,s){var a=ls('fna'),ic=a?'<img src="'+esc(a)+'">':(user?ini():'☺');
+  return '<div class="top"><div style="min-width:0"><h1>'+t+'</h1><p class="sub">'+s+' <small id="st" onclick="location.hash=\'me\'" style="cursor:pointer">'+stat+'</small></p></div><div class="hr">'+streakBtn()+'<button class="x" onclick="theme()" title="Light or dark">◐</button><button class="av" onclick="location.hash=\'me\'" title="'+(user?'Profile':'Sign in')+'">'+ic+'</button></div></div>'};
+var saveRT1=saveRT;saveRT=function(){saveRT1();var t=$('rt');if(t&&t.textContent.trim())act(2)};
+var addP1=addP;addP=function(){addP1();act(4)};
+/* ---- alarm sound (your own song) and reminders ---- */
+var alarmAudio=null,alarmSt=null;
+async function songURL(){if(!ls('fnsong'))return null;try{var b=await sg('att','alarm');return b?URL.createObjectURL(b):null}catch(e){return null}}
+ring=async function(msg,id,extra){alarmId=id;clearTimeout(alarmSt);
+  tel.innerHTML='<b>'+esc(msg)+'</b><div class="row" style="margin-top:8px"><button onclick="stopAlarm()" style="background:var(--gt);color:var(--g)">Stop</button><button onclick="snooze()" style="background:var(--gt);color:var(--g)">Snooze 5 min</button>'+(extra||'')+'</div>';tel.style.display='block';clearInterval(alarmT);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('FaithNotes',{body:msg})}catch(e){}
+  var u=await songURL();if(u){try{alarmAudio=new Audio(u);alarmAudio.loop=true;await alarmAudio.play();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}alarmSt=setTimeout(stopAlarm,90000);return}catch(e){alarmAudio=null}}
+  beep();var n=0;alarmT=setInterval(function(){if(++n>40)stopAlarm();else beep()},1500)};
+stopAlarm=function(){clearInterval(alarmT);alarmT=null;clearTimeout(alarmSt);if(alarmAudio){try{alarmAudio.pause()}catch(e){}alarmAudio=null}tel.style.display='none'};
+snooze=function(){if(alarmId==='rem')remSn=Date.now()+3e5;else{var t=S.tasks.find(function(x){return x.id===alarmId});if(t){t.snooze=Date.now()+3e5;save()}}stopAlarm()};
+clearAtt=function(){try{idb().then(function(db){var s=db.transaction('att','readwrite').objectStore('att');s.openCursor().onsuccess=function(e){var c=e.target.result;if(c){if(c.key!=='alarm')c.delete();c.continue()}}})}catch(e){}};
+function unlockAudio(){try{var a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');a.volume=0;a.play().then(function(){a.pause()}).catch(function(){})}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+function alarmCard(){var n=ls('fnsong');return '<div class="card" style="margin:8px 0"><b>Alarm sound</b><small>'+(n?'Your song: '+esc(n):'Default beep')+'</small><div class="row" style="margin-top:6px"><button class="o" onclick="$(\'sgf\').click()">'+(n?'Change song':'Choose song')+'</button><button class="o" onclick="songTest()">Test</button>'+(n?'<button class="x" onclick="songRm()">Remove</button>':'')+'</div><input id="sgf" type="file" accept="audio/*" hidden onchange="songPick(this.files[0])"></div>'}
+function refreshUI(){if($('pp')&&$('pp').getAttribute('data-k')==='streak')streakOpen();else draw()}
+async function songPick(f){if(!f)return;if(f.size>4*1024*1024){flash('Song must be under 4 MB');return}await sp('att','alarm',f);ls('fnsong',f.name.slice(0,60));flash('Alarm song saved');refreshUI()}
+async function songRm(){await sd('att','alarm');ls('fnsong',null);refreshUI()}
+async function songTest(){var u=await songURL();if(u){var a=new Audio(u);a.play().catch(function(){flash('Tap Test again to allow sound')});setTimeout(function(){try{a.pause()}catch(e){}},6000)}else{beep();setTimeout(beep,700)}}
+function remCfg(){try{return JSON.parse(ls('fnrem')||'null')||{on:false,time:'20:00'}}catch(e){return{on:false,time:'20:00'}}}
+function remSet(p){var c=remCfg();Object.assign(c,p);ls('fnrem',JSON.stringify(c));if(c.on&&window.Notification&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}flash(c.on?'Daily reminder on':'Daily reminder off')}
+function remTick(){var c=remCfg();if(!c.on)return;var n=new Date(),t=dkey(),mins=n.getHours()*60+n.getMinutes(),r=(c.time||'20:00').split(':'),rm0=(+r[0])*60+(+r[1]);
+  if(dayBits(t)>0){ls('fnremlast',t);remSn=0;return}
+  var due=(mins>=rm0&&mins<rm0+180&&ls('fnremlast')!==t)||(remSn&&Date.now()>=remSn);if(!due)return;ls('fnremlast',t);remSn=0;
+  ring('You have not read, written or prayed today. Take a few minutes with God.','rem','<button onclick="stopAlarm();location.hash=\'bible\'" style="background:var(--gt);color:var(--g)">Open Bible</button>')}
+setInterval(remTick,20000);
+function streakOpen(){closeP();var s=streakInfo(),b=dayBits(dkey()),dots='',wd=['S','M','T','W','T','F','S'],rc=remCfg();
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);dots+='<div class="sd"><span class="'+(dayBits(dkey(d))>0?'on':'')+'"></span><small>'+wd[d.getDay()]+'</small></div>'}
+  var G=[[1,'Read the Bible','<button class="o" onclick="closeP();location.hash=\'bible\'">Open Bible</button>'],[2,'Write a note','<button class="o" onclick="closeP();quick()">New note</button>'],[4,'Prayed today',(b&4)?'':'<button class="o" onclick="act(4);streakOpen()">I prayed</button>']];
+  popBox('<h1 style="font-size:40px;margin:0">🔥 '+s.n+'</h1><p class="sub">day streak · best '+s.best+'. A day counts when you read, write or pray.</p><div class="sdots">'+dots+'</div><div style="text-align:left;margin:10px 0">'+G.map(function(g){return '<div class="row" style="margin:6px 0"><span>'+((b&g[0])?'✅':'⬜')+' '+g[1]+'</span>'+g[2]+'</div>'}).join('')+'</div><div style="text-align:left"><label class="row" style="margin:6px 0"><span>Daily reminder</span><input type="checkbox" '+(rc.on?'checked':'')+' onchange="remSet({on:this.checked})" style="width:22px;flex:none"></label><div class="row"><span class="sub">Remind me at</span><input type="time" value="'+esc(rc.time)+'" onchange="remSet({time:this.value})"></div>'+alarmCard()+'</div><button onclick="closeP()" style="width:100%;margin-top:10px">Close</button>');
+  $('pp').setAttribute('data-k','streak')}
+/* ---- trash, undo, swipe, pins, completed tasks ---- */
+function toast(m,u){tel.innerHTML=esc(m)+(u?' <button onclick="doUndo()" style="margin-left:10px;padding:4px 12px;background:var(--gt);color:var(--g)">Undo</button>':'');tel.style.display='block';clearTimeout(tT);tT=setTimeout(function(){tel.style.display='none'},6000)}
+function doUndo(){if(undoFn){undoFn();undoFn=null}tel.style.display='none'}
+rm=function(k,id){var a=S[k],x=a.find(function(r){return r.id===id});if(!x)return;
+  if(TK.indexOf(k)>=0){x.tr=Date.now();undoFn=function(){x.tr=0;save();draw()}}else{var i=a.indexOf(x);S[k]=a.filter(function(r){return r!==x});undoFn=function(){S[k].splice(Math.min(i,S[k].length),0,x);save();draw()}}
+  save();toast(k==='notes'?'Note moved to Trash':k==='tasks'?'Task moved to Trash':k==='prayers'?'Prayer moved to Trash':'Removed',1);draw()};
+del=function(){var x=cur;if(!x)return;x.tr=Date.now();undoFn=function(){x.tr=0;save();draw()};save();location.hash='notes';toast('Note moved to Trash',1)};
+function togglePin(){cur.pin=!cur.pin;save();draw()}
+function rtUndo(){var r=$('rt');if(r)r.focus();document.execCommand('undo')}
+function rtRedo(){var r=$('rt');if(r)r.focus();document.execCommand('redo')}
+var editor1=editor;editor=function(id){var s=editor1(id);return s.replace('<button class="x" onclick="del()">Delete</button>','<button class="x" onclick="togglePin()">'+(cur&&cur.pin?'📌 Pinned':'📌 Pin')+'</button><button class="x" onclick="del()">Delete</button>')};
+var body1=body;body=function(){return body1().replace('<button onclick="fm(\'bold\')">','<button onclick="rtUndo()">↶</button><button onclick="rtRedo()">↷</button><button onclick="fm(\'bold\')">')};
+noteCard=function(n){var pl=n.type==='Plain note';return '<div class="card" data-sw="notes:'+n.id+'" onclick="location.hash=\'note-'+n.id+'\'"><b>'+(n.pin?'📌 ':'')+esc(n.title||'Untitled note')+'</b><small>'+(pl?'Note':esc(n.church||'Church'))+' · '+esc(n.date)+(!pl&&n.preacher?' · '+esc(n.preacher):'')+'</small></div>'};
+var tcard1=tcard;tcard=function(t){return tcard1(t).replace('<div class="card"','<div class="card" data-sw="tasks:'+t.id+'"')};
+var prayer1=prayer;prayer=function(){return prayer1().split('<div class="card">').map(function(seg,i){if(i===0)return seg;var m=seg.match(/rm\('prayers','([a-z0-9]+)'\)/);return '<div class="card"'+(m?' data-sw="prayers:'+m[1]+'"':'')+'>'+seg}).join('')};
+var todo4=todo2;todo2=function(){var all=S.tasks;S.tasks=all.filter(function(t){return!t.done});var s=todo4();var dn=all.filter(function(t){return t.done});S.tasks=all;return s.replace('<h2>Install</h2>',alarmCard()+(dn.length?'<h2>Completed ('+dn.length+')</h2>'+dn.map(tcard).join(''):'')+'<h2>Install</h2>')};
+document.addEventListener('touchstart',function(e){var c=e.target.closest&&e.target.closest('[data-sw]');if(!c||e.touches.length!==1)return;sw={c:c,x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,on:false}},{passive:true});
+var sw=null;
+document.addEventListener('touchmove',function(e){if(!sw)return;var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;if(!sw.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5&&dx<0)sw.on=true;else if(Math.abs(dy)>12){sw=null;return}}
+  if(sw.on){e.preventDefault();sw.dx=dx;var c=sw.c;c.style.transition='none';c.style.transform='translateX('+Math.max(dx,-160)+'px)';c.style.opacity=String(1-Math.min(Math.abs(dx),160)/320);c.style.outline=Math.abs(dx)>90?'2px solid #c0392b':'none'}},{passive:false});
+document.addEventListener('touchend',function(){if(!sw)return;var c=sw.c,dx=sw.dx,on=sw.on;sw=null;if(!on)return;c.style.transition='transform .2s,opacity .2s';
+  if(dx<-90){c.style.transform='translateX(-110%)';c.style.opacity='0';var p=c.getAttribute('data-sw').split(':');swiped=Date.now();setTimeout(function(){rm(p[0],p[1])},180)}else{c.style.transform='';c.style.opacity='';c.style.outline='none'}});
+document.addEventListener('click',function(e){if(Date.now()-swiped<500&&e.target.closest&&e.target.closest('[data-sw]')){e.stopPropagation();e.preventDefault()}},true);
+var REAL=null;
+function trashCount(){var n=0,s=REAL||S;TK.forEach(function(k){s[k].forEach(function(x){if(x.tr)n++})});return n}
+function trash(){var it=[],lab={notes:'Note',tasks:'Task',prayers:'Prayer'};TK.forEach(function(k){S[k].forEach(function(x){if(x.tr)it.push([k,x])})});it.sort(function(a,b){return b[1].tr-a[1].tr});
+  return '<div class="top"><button class="x" onclick="history.length>1?history.back():location.hash=\'home\'">← Back</button>'+(it.length?'<button class="x" onclick="emptyTrash()">Empty trash</button>':'<span></span>')+'</div><h1>Trash</h1><p class="sub">Items are deleted for good after 30 days.</p>'
+  +(it.length?it.map(function(r){var k=r[0],x=r[1];return '<div class="card"><small>'+lab[k]+' · deleted '+new Date(x.tr).toLocaleDateString()+'</small><b>'+esc(x.title||x.topic||'Untitled')+'</b><div class="row" style="margin-top:8px"><button class="o" onclick="restoreT(\''+k+'\',\''+x.id+'\')">Restore</button><button class="x" onclick="purgeT(\''+k+'\',\''+x.id+'\')">Delete forever</button></div></div>'}).join(''):'<p class="empty">Trash is empty.</p>')}
+function restoreT(k,id){var x=S[k].find(function(r){return r.id===id});if(x){x.tr=0;save();draw();flash('Restored')}}
+function purgeT(k,id){if(!confirm('Delete this forever? This cannot be undone.'))return;S[k]=S[k].filter(function(r){return r.id!==id});save();draw()}
+function emptyTrash(){if(!confirm('Delete everything in Trash forever?'))return;TK.forEach(function(k){S[k]=S[k].filter(function(r){return!r.tr})});save();draw()}
+function autoPurge(){var lim=Date.now()-30*864e5,ch=false;TK.forEach(function(k){var n=S[k].length;S[k]=S[k].filter(function(r){return!(r.tr&&r.tr<lim)});if(S[k].length!==n)ch=true});if(ch)save()}
+autoPurge();
+/* ---- Bible: five translations ---- */
+function norm(v){return{verse:v.verse,text:cleanBT(v.text)}}
+getCh=async function(t,b,c){try{var d=await idbGet(t+':'+b);if(d&&d[c-1]&&d[c-1].length)return d[c-1].map(function(x){return{verse:x[0],text:x[1]}})}catch(e){}
+  if(t==='KJV'||t==='WEB')return getCh0(t,b,c);
+  var u='https://bolls.life/get-text/'+t+'/'+(b+1)+'/'+c+'/',ca=await caches.open('fn-bible'),m=await ca.match(u);if(m)return(await m.json()).map(norm);
+  var r=await fetch(u);if(!r.ok)throw new Error('Bible server '+r.status);var cl=r.clone(),j=await r.json();if(!Array.isArray(j)||!j.length)throw new Error('No verses');await ca.put(u,cl);return j.map(norm)};
+loadCh=async function(){var el=$('bt');if(!el)return;try{var a=await getCh(rd.t,rd.b,rd.c),w=rd.t2?await getCh(rd.t2,rd.b,rd.c):null;chd={a:a,w:w};paint();vtool();act(1);if(jv){var e=$('v'+jv[0]);if(e)e.scrollIntoView({block:'center'})}}
+  catch(e){el.innerHTML='<p class="empty">This chapter could not load. Connect to the internet once to open it, or download '+esc(rd.t)+' for offline reading at the bottom of this page. Chapters you have read are saved for offline reading.</p>'}};
+paint=function(){var el=$('bt');if(!el||!chd)return;el.innerHTML=chd.a.map(function(v){var mk=mkOf('b'+rd.b+'.'+rd.c+'.'+v.verse),wv=chd.w&&chd.w.find(function(x){return x.verse===v.verse}),j=jv&&v.verse>=jv[0]&&v.verse<=jv[1];
+  return '<div id="v'+v.verse+'" class="vs'+(sel===v.verse?' sel':'')+(j?' jmp':'')+'" onclick="pick('+v.verse+')"><sup>'+v.verse+'</sup> <span class="'+(mk&&mk.color?'h-'+mk.color:'')+'">'+esc(v.text.replace(/\s+/g,' ').trim())+'</span>'+(wv?'<div class="w"><small>'+esc(rd.t2)+'</small> '+esc(wv.text.replace(/\s+/g,' ').trim())+'</div>':'')+(mk&&mk.note?'<div class="mn">✎ '+esc(mk.note)+'</div>':'')+'</div>'}).join('')};
+function otherTr(t){for(var i=0;i<TR.length;i++)if(TR[i][0]!==t)return TR[i][0]}
+function setTr(t){rd.t=t;if(rd.t2===t)rd.t2=otherTr(t);rsave();draw()}
+function setTr2(t){rd.t2=t;rsave();draw()}
+function togCmp(){rd.t2=rd.t2?'':otherTr(rd.t);rsave();draw()}
+dlCard=function(){var s=function(t){return ls('fndl'+t)?'✓ '+t:'Download '+t};return '<h2>Offline Bible</h2><div class="card"><b>Read without internet</b><small>Each translation is a large download (several MB). Use Wi-Fi if you can. You do it once, and Bible search then works offline too.</small><div class="row" style="margin-top:8px;flex-wrap:wrap">'+TR.map(function(t){return '<button class="o" style="min-width:30%" onclick="dlBible(\''+t[0]+'\')">'+s(t[0])+'</button>'}).join('')+'</div><small id="dls"></small></div>'};
+bible=function(){var bo=BK.map(function(b,i){return '<option value="'+i+'"'+(i===rd.b?' selected':'')+'>'+b[0]+'</option>'}).join(''),co='';for(var i=1;i<=BK[rd.b][1];i++)co+='<option'+(i===rd.c?' selected':'')+'>'+i+'</option>';
+  var trs=function(sl,fn){return '<select onchange="'+fn+'(this.value)">'+TR.map(function(t){return '<option value="'+t[0]+'"'+(sl===t[0]?' selected':'')+'>'+t[0]+'</option>'}).join('')+'</select>'};
+  return '<div class="row"><input id="bsq" placeholder="Search a word, phrase or reference" onkeydown="if(event.key===\'Enter\')bsearch()"><button onclick="bsearch()">Search</button></div><div id="bsr">'+bresHtml()+'</div><div class="row" style="margin:6px 0"><button class="o" onclick="location.hash=\'verses\'">★ Saved ('+S.verses.length+')</button><button class="o" onclick="location.hash=\'plans\'">Plans</button></div>'
+  +'<div class="bbar"><div class="row"><select onchange="goB(+this.value,1)">'+bo+'</select><select style="max-width:84px" onchange="goB(rd.b,+this.value)">'+co+'</select></div><div class="row">'+trs(rd.t,'setTr')+'<button class="'+(rd.t2?'':'o')+'" onclick="togCmp()">Compare</button>'+(rd.t2?trs(rd.t2,'setTr2'):'')+'</div></div>'
+  +'<h1 style="margin-top:10px">'+BK[rd.b][0]+' '+rd.c+'</h1><div id="bt"><p class="empty">Loading…</p></div><div class="row" style="margin-top:14px"><button class="o" onclick="stepC(-1)">← Previous</button><button class="o" onclick="stepC(1)">Next →</button></div>'+dlCard()+'<div style="height:190px"></div>'};
+/* ---- plans (stored as small rows in the marks table, so they sync) ---- */
+var TP={
+faith:['Faith','Trust God’s word and walk by faith',[
+['Hebrews 11:1; Romans 10:17','Faith is confidence in what God has said, and it grows as you hear his word. Start small and let his word shape what you trust.','Read Hebrews 11:1-6 slowly, then write one promise of God you will trust today.'],
+['Mark 11:22-24; Matthew 17:20','You do not need huge faith, only faith in a great God. Even a mustard seed moves mountains when God is in it.','Name one mountain in your life and pray about it in faith for five minutes.'],
+['James 2:14-17; James 1:6','Real faith shows up in what you do. Trust God, then take the next obedient step.','Do one practical act today that matches what you are praying for.'],
+['Romans 4:18-21; Genesis 15:5-6','Abraham believed God even when it made no sense. God is able to do what he has promised.','Write down a promise you are waiting on and thank God that he is faithful.'],
+['Matthew 14:28-31; Psalm 56:3','Peter walked on water until he looked at the storm. Keep your eyes on Jesus, not the wind.','When worry comes today, say out loud: Lord, I trust you.'],
+['Hebrews 11:7-12; Hebrews 11:32-34','The people of faith were ordinary people who trusted an extraordinary God.','Tell one person about a time God came through for you.'],
+['Hebrews 12:1-2; 2 Corinthians 5:7','Keep running. Faith is a daily walk, not a single moment.','Write a short prayer asking God to grow your faith and save it in a note.']]],
+peace:['Peace','Let Christ’s peace guard your heart',[
+['John 14:27; Philippians 4:6-7','Christ’s peace is different from the world’s peace. It guards your heart even when things are not calm.','Bring one worry to God in prayer and leave it with him.'],
+['Isaiah 26:3; Psalm 4:8','Peace comes when your mind rests on God. Where your thoughts stay is where your peace is.','Spend five quiet minutes without your phone, thinking about one verse.'],
+['Matthew 11:28-30; Psalm 23:1-4','Jesus invites the weary to rest. He does not ask you to carry everything alone.','Write down what is weighing on you and give each item to Jesus.'],
+['Colossians 3:15; Romans 12:18','Let Christ’s peace rule your heart, and as far as it depends on you, live at peace with everyone.','Reach out to one person to make peace or to say something kind.'],
+['Psalm 46:1-3; Mark 4:37-41','Jesus is in the boat with you. He can speak peace over any storm.','In a stressful moment today, pause and pray: Jesus, be still in me.'],
+['John 16:33; 2 Thessalonians 3:16','You will have trouble, but Jesus has overcome the world. His peace is a gift in the middle of it.','Thank God for three things that are going well.'],
+['Numbers 6:24-26; Psalm 29:11','May the Lord give you peace in every season. He blesses his people with peace.','Pray this blessing over yourself and over one other person.']]],
+mercy:['Mercy','Receive God’s mercy and give it away',[
+['Lamentations 3:22-23; Psalm 103:8-12','God’s mercies are new every morning. He does not treat us as our sins deserve.','Thank God for one mercy you received this week.'],
+['Ephesians 2:4-5; Titus 3:5','We are saved by mercy, not by our own works.','Write a short prayer thanking God for the mercy that saved you.'],
+['Luke 6:36; Matthew 5:7','Receiving mercy teaches us to give it. Blessed are the merciful.','Show mercy to someone today who might not deserve it.'],
+['Luke 15:20-24; Psalm 51:1-2','The father ran to meet his son. God runs toward the one who returns.','Confess anything on your heart and receive his forgiveness.'],
+['Micah 6:8; James 2:13','God asks us to love mercy. Mercy triumphs over judgment.','Choose to give someone the benefit of the doubt today.'],
+['Hebrews 4:14-16; Psalm 86:15','Because of Jesus we can come to God’s throne with confidence and find mercy and grace.','Bring one struggle to God honestly in prayer.'],
+['Matthew 18:21-35; Colossians 3:12-13','We have been forgiven much, so we forgive freely.','Pray for someone who hurt you.']]],
+hope:['Hope','Anchor your soul in God’s promises',[
+['Romans 15:13; Jeremiah 29:11','The God of hope fills you with joy and peace as you trust in him.','Write down one thing you are hoping God will do.'],
+['Psalm 42:5; Lamentations 3:21-24','When your soul is downcast, speak to it. Put your hope in God.','Tell your soul out loud what God has done for you.'],
+['Romans 5:3-5; James 1:2-4','Hard times build endurance and character, and character builds hope.','Thank God for something he is teaching you through a difficulty.'],
+['Hebrews 6:17-19; Titus 2:13','Hope is an anchor for the soul. Our hope is secure in Jesus.','Write a verse in a note to remember when you feel unsure.'],
+['Isaiah 40:28-31; Psalm 130:5','Those who wait on the Lord renew their strength.','Wait quietly before God for five minutes and pray only: Lord, I trust you.'],
+['1 Peter 1:3-5; Romans 8:24-25','We have a living hope through the resurrection of Jesus.','Encourage someone today with a message of hope.'],
+['Psalm 71:14; Proverbs 23:18','There is a future for you, and your hope will not be cut off.','Pray for a person who feels hopeless.']]],
+gratitude:['Gratitude','Give thanks in every season',[
+['1 Thessalonians 5:16-18; Psalm 100:4','Give thanks in all circumstances. Gratitude opens the door to God’s presence.','Write ten things you are thankful for.'],
+['Psalm 103:1-5; Psalm 136:1','Do not forget all his benefits. His love endures forever.','Thank God for your health, your home and the people in your life.'],
+['Colossians 3:15-17; Philippians 4:6','Let gratitude fill your words and your actions.','Thank three people today, in person or by message.'],
+['Luke 17:11-19','One of the ten came back to say thank you. Be the one who comes back.','Tell Jesus thank you for something he has done in your life.'],
+['Psalm 107:1; Psalm 118:24','Today is a gift. Rejoice and be glad in it.','Notice and thank God for small things around you today.'],
+['2 Corinthians 9:15; James 1:17','Every good gift comes from above. Thank God for his indescribable gift.','Give something small to someone in need as thanks to God.'],
+['Psalm 95:1-3; Hebrews 13:15','Offer a sacrifice of praise, the fruit of lips that confess his name.','Sing or speak a song of thanks to God.']]],
+forgiveness:['Forgiveness','Receive it, then give it',[
+['Colossians 3:13; Ephesians 4:31-32','Forgive as the Lord forgave you. Bitterness hurts you more than the one who offended you.','Write the name of one person you need to forgive.'],
+['Matthew 6:12-15; Mark 11:25','Forgiveness is part of prayer. Release what you are holding against others.','Pray for that person by name and release them to God.'],
+['Psalm 32:1-5; 1 John 1:9','When we confess, God forgives and cleanses.','Confess one thing to God honestly.'],
+['Luke 23:33-34; Acts 7:59-60','Jesus and Stephen forgave even while suffering. Forgiveness is possible by grace.','Ask God to help you forgive what feels impossible.'],
+['Genesis 50:15-21; Romans 12:17-21','Joseph forgave his brothers. God can turn what was meant for evil into good.','If it is safe, do something kind for someone who has wronged you.'],
+['Matthew 5:23-24; James 5:16','If you have hurt someone, make it right. Healing comes through honest confession.','Send an apology message you owe someone.'],
+['Isaiah 43:25; Micah 7:18-19','God removes our sins and remembers them no more. Walk in freedom.','Thank God that you are forgiven and let go of one past mistake.']]]};
+function chList(sc){var o=[],b,c;if(sc==='all'){for(b=0;b<66;b++)for(c=1;c<=BK[b][1];c++)o.push([b,c])}else{b=+sc;for(c=1;c<=BK[b][1];c++)o.push([b,c])}return o}
+function planOf(id){var m=mkOf(id);if(!m||m.ref!=='plan')return null;try{var p=JSON.parse(m.note);p._m=m;return p}catch(e){return null}}
+function planSave(p){var m=p._m,q=Object.assign({},p);delete q._m;m.note=JSON.stringify(q);save()}
+function rdProg(p){var n=chList(p.scope).length,d=(p.done||[]).length;return d+'/'+n+' chapters'}
+var PLANCARD='<div class="card" onclick="location.hash=\'plans\'"><b>Reading and topic plans</b><small>Read the Bible in a set time, or follow a daily topic like Faith, Peace or Mercy</small></div>';
+function plans(){var P=(S.marks||[]).filter(function(m){return m.id.charAt(0)==='p'&&m.ref==='plan'}),have={};
+  var mine=P.map(function(m){var p=planOf(m.id);if(!p)return '';if(p.t==='topic')have[p.k]=m.id;var t=p.t==='topic'?(TP[p.k]?TP[p.k][0]+' (topic plan)':'Plan'):((p.scope==='all'?'Whole Bible':BK[+p.scope][0])+' (reading plan)');return '<div class="card" onclick="tpSel=0;location.hash=\'plan-'+m.id+'\'"><b>'+esc(t)+'</b><small>'+(p.t==='topic'?(p.done||[]).length+'/7 days':rdProg(p))+'</small></div>'}).join('');
+  var bo='<option value="all">The whole Bible</option>'+BK.map(function(b,i){return '<option value="'+i+'">'+b[0]+'</option>'}).join('');
+  return '<div class="top"><button class="x" onclick="location.hash=\'bible\'">← Bible</button><span></span></div><h1>Plans</h1><p class="sub">Read with a goal, one day at a time.</p>'+(mine?'<h2>My plans</h2>'+mine:'')
+  +'<h2>Topic plans (7 days)</h2>'+Object.keys(TP).map(function(k){return '<div class="card" onclick="tpStart(\''+k+'\')"><b>'+TP[k][0]+'</b><small>'+TP[k][1]+(have[k]?' · in progress':'')+'</small></div>'}).join('')
+  +'<h2>New reading plan</h2><div class="card"><small>Choose a book or the whole Bible, and how many days you want to take.</small><select id="rpb" style="margin-top:8px">'+bo+'</select><div class="row"><input id="rpd" type="number" min="1" max="730" value="30"><button onclick="rpNew()">Create plan</button></div></div>'}
+function tpStart(k){mkOf('x');var P=(S.marks||[]).filter(function(m){return m.id.charAt(0)==='p'&&m.ref==='plan'}),f=null;P.forEach(function(m){var p=planOf(m.id);if(p&&p.t==='topic'&&p.k===k)f=m.id});
+  if(!f){f='p'+uid();S.marks.push({id:f,ref:'plan',color:'',note:JSON.stringify({t:'topic',k:k,start:dkey(),done:[]})});save()}tpSel=0;location.hash='plan-'+f}
+function rpNew(){mkOf('x');var sc=$('rpb').value,d=Math.max(1,Math.min(730,+$('rpd').value||30)),id='p'+uid();S.marks.push({id:id,ref:'plan',color:'',note:JSON.stringify({t:'read',scope:sc,days:d,start:dkey(),done:[]})});save();location.hash='plan-'+id}
+function planId(){return location.hash.slice(1).split('-').slice(1).join('-')}
+function plan(){var id=planId(),p=planOf(id),back='<div class="top"><button class="x" onclick="location.hash=\'plans\'">← Plans</button><button class="x" onclick="planDel(\''+id+'\')">Delete plan</button></div>';
+  if(!p)return '<div class="top"><button class="x" onclick="location.hash=\'plans\'">← Plans</button><span></span></div><p class="empty">This plan was not found.</p>';
+  return back+(p.t==='topic'?tpView(id,p):rdView(id,p))}
+function planDel(id){if(!confirm('Delete this plan? Your progress will be lost.'))return;S.marks=S.marks.filter(function(m){return m.id!==id});save();location.hash='plans'}
+function refChips(s){var a=parseRefs(s.replace(/;/g,'\n'));return '<div class="chips">'+a.map(function(r){return '<span class="chip2" onclick="openRef('+r.b+','+r.c+','+r.v+','+r.v2+')">'+esc(r.l)+'</span>'}).join('')+'</div>'}
+function tpView(id,p){var T=TP[p.k],done=p.done||[],d=tpSel;if(!d){d=1;while(d<=7&&done.indexOf(d)>=0)d++;if(d>7)d=7}var x=T[2][d-1],all=done.length>=7;
+  return '<h1>'+T[0]+'</h1><p class="sub">'+T[1]+' · '+done.length+'/7 days done</p><div class="bar"><i style="width:'+Math.round(done.length/7*100)+'%"></i></div><div class="days">'+[1,2,3,4,5,6,7].map(function(i){return '<button class="'+(i===d?'':'o')+'" onclick="tpGo('+i+')">'+(done.indexOf(i)>=0?'✓':i)+'</button>'}).join('')+'</div>'
+  +(all?'<div class="card"><b>Plan complete 🎉</b><small>Well done. You can go back over any day.</small></div>':'')
+  +'<div class="card"><small>DAY '+d+' · SCRIPTURE</small>'+refChips(x[0])+'<p>'+esc(x[1])+'</p><small>TODAY’S ACTION</small><p><b>'+esc(x[2])+'</b></p><button onclick="tpDone(\''+id+'\','+d+')" style="width:100%">'+(done.indexOf(d)>=0?'Done ✓ (tap to undo)':'Mark day '+d+' done')+'</button></div>'}
+function tpGo(d){tpSel=d;draw()}
+function tpDone(id,d){var p=planOf(id);p.done=p.done||[];var i=p.done.indexOf(d);if(i>=0)p.done.splice(i,1);else{p.done.push(d);act(1)}planSave(p);draw()}
+function rdView(id,p){var L=chList(p.scope),ds={},t=dkey();(p.done||[]).forEach(function(i){ds[i]=1});var rem=[];for(var i=0;i<L.length;i++)if(!ds[i])rem.push(i);
+  var end=addDays(p.start,p.days-1),late=t>end;
+  if(p.tdate!==t){var left=late?7:Math.max(1,dayDiff(t,end)+1),per=Math.ceil(rem.length/left);p.tdate=t;p.tlist=rem.slice(0,per);planSave(p)}
+  var dn=(p.done||[]).length,pct=Math.round(dn/L.length*100),dayNo=Math.max(1,Math.min(p.days,dayDiff(p.start,t)+1)),finished=rem.length===0;
+  return '<h1>'+(p.scope==='all'?'Whole Bible':BK[+p.scope][0])+'</h1><p class="sub">'+(finished?'Plan complete':'Day '+dayNo+' of '+p.days+' · ends '+pd(end).toLocaleDateString())+'</p><div class="bar"><i style="width:'+pct+'%"></i></div><p class="sub">'+dn+' of '+L.length+' chapters read ('+pct+'%)</p>'
+  +(late&&!finished?'<div class="card"><b>You passed your end date</b><small>'+rem.length+' chapters left. Add 7 more days to keep a steady pace.</small><button class="o" onclick="rdExt(\''+id+'\')" style="margin-top:8px">Add 7 days</button></div>':'')
+  +(finished?'<div class="card"><b>You finished this plan 🎉</b></div>':'<h2>Today’s reading</h2>'+((p.tlist||[]).length?(p.tlist||[]).map(function(i){var c=L[i],on=ds[i];return '<div class="card"><div class="row"><span class="'+(on?'done':'')+'"><b>'+BK[c[0]][0]+' '+c[1]+'</b></span><button class="o" style="flex:none" onclick="openRef('+c[0]+','+c[1]+',0,0)">Read</button><button class="'+(on?'':'o')+'" style="flex:none" onclick="rdTog(\''+id+'\','+i+')">'+(on?'✓ Done':'Mark done')+'</button></div></div>'}).join(''):'<p class="empty">Nothing left for today. You are ahead. 🎉</p>')
+  +'<small class="sub">Missed a day? Tomorrow’s reading is spread over the days that are left, so you always catch up.</small>')}
+function rdTog(id,i){var p=planOf(id);p.done=p.done||[];var k=p.done.indexOf(i);if(k>=0)p.done.splice(k,1);else{p.done.push(i);act(1)}planSave(p);draw()}
+function rdExt(id){var p=planOf(id);p.days+=7;p.tdate='';planSave(p);draw()}
+/* ---- profile extras ---- */
+var me7=me;me=function(){return me7().replace('<h2>Spiritual Guide</h2>','<h2>Trash</h2><div class="card" onclick="location.hash=\'trash\'"><b>Trash ('+trashCount()+')</b><small>Restore or delete items you removed</small></div><h2>Daily streak</h2><div class="card" onclick="streakOpen()"><b>Streak, reminders and alarm sound</b><small>Set a daily reminder and choose your own alarm song</small></div><h2>Spiritual Guide</h2>')};
+var notes6=notes;notes=function(){var n=trashCount();return notes6().replace('<button onclick="quick()" style="width:100%">+ New note</button>','<button onclick="quick()" style="width:100%">+ New note</button><div class="row" style="margin:6px 0"><button class="x" onclick="location.hash=\'trash\'">🗑 Trash ('+n+')</button></div>')};
+/* lists show only items that are not in Trash, with pinned notes first */
+function live(fn){return function(){var o={notes:S.notes,tasks:S.tasks,prayers:S.prayers};S.notes=o.notes.filter(function(x){return!x.tr}).sort(function(a,b){return(b.pin?1:0)-(a.pin?1:0)});S.tasks=o.tasks.filter(function(x){return!x.tr});S.prayers=o.prayers.filter(function(x){return!x.tr});REAL=o;try{return fn.apply(this,arguments)}finally{REAL=null;S.notes=o.notes;S.tasks=o.tasks;S.prayers=o.prayers}}}
+home=live(home);prayer=live(prayer);todo2=live(todo2);gres=live(gres);me=live(me);guestMe=live(guestMe);
+var notesL=live(notes6);notes=function(){var n=trashCount();return notesL().replace('<button onclick="quick()" style="width:100%">+ New note</button>','<button onclick="quick()" style="width:100%">+ New note</button><div class="row" style="margin:6px 0"><button class="x" onclick="location.hash=\'trash\'">🗑 Trash ('+n+')</button></div>')};
+draw();countOpen();
+(async function(){
+  try{var r=await sb.auth.getSession();if(r.data&&r.data.session){await setUser(r.data.session.user);authReady=true;draw();return}}catch(e){}
+  var id=ls('fnu');if(id&&!navigator.onLine){user={id:id,email:ls('fne')};setSt('Offline')}
+  authReady=true;draw()})();
+addEventListener('hashchange',function(){draw();scrollTo(0,0)});
+</script></body></html>
