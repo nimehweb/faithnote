@@ -33,16 +33,7 @@ export default defineConfig({
           '**/*-extra-*',
         ],
         navigateFallback: '/index.html',
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/bible-api\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'bible-chapters',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 90 },
-            },
-          },
-        ],
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

@@ -19,6 +19,7 @@ import { SyncStatusSheet } from './SyncStatusSheet'
 import { useApp } from '../lib/store'
 import { useAuth } from '../lib/auth'
 import { useSync } from '../lib/sync/service'
+import { OfflineBanner } from './OfflineBanner'
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true, match: (p: string) => p === '/' },
@@ -142,6 +143,7 @@ export function Shell() {
       </aside>
 
       <main className="app-main">
+        <OfflineBanner />
         <button
           type="button"
           className={`sync-bar sync-bar--${userId ? syncStatus : 'guest'}${userId && failed > 0 && syncStatus !== 'syncing' ? ' sync-bar--warn' : ''}`}

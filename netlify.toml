@@ -1,0 +1,17 @@
+# Netlify build settings for the Faith Note web app (apps/web).
+# Headers (CSP, Permissions-Policy with microphone=(self)) come from apps/web/public/_headers,
+# which Vite copies into dist/. Set these environment variables in Netlify → Site settings →
+# Environment variables:
+#   VITE_SUPABASE_URL
+#   VITE_SUPABASE_PUBLISHABLE_KEY
+#   VITE_AI_WORKER_URL=https://faithnote-ai.nimehweb.workers.dev
+# And add the site origin to ALLOWED_ORIGINS in apps/worker/wrangler.jsonc, then redeploy
+# the Worker.
+
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

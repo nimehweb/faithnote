@@ -4,7 +4,7 @@ import { supabase } from './supabase/client'
 import { repo } from './db/repository'
 import { configureSync, syncNow } from './sync/service'
 import { createSupabaseBackend } from './sync/supabase-backend'
-import { useApp } from './store'
+import { useApp, useUI } from './store'
 
 interface AuthState {
   ready: boolean
@@ -121,12 +121,14 @@ export const useAuth = create<AuthState>()((set) => ({
 
   signOut: async () => {
     set({ busy: true, error: null, notice: null })
+    intentionalSignOut = true
     try {
       await supabase.auth.signOut()
     } catch {
       /* even if the network call fails, clear this device */
     }
-    await handleSignedOut()
+    await handleSignedOut(true)
+    intentionalSignOut = false
     set({ busy: false })
   },
 
@@ -138,12 +140,14 @@ export const useAuth = create<AuthState>()((set) => ({
         set({ busy: false, error: `Could not delete the account: ${error.message}` })
         return false
       }
+      intentionalSignOut = true
       try {
         await supabase.auth.signOut()
       } catch {
         /* session is already invalid after deletion */
       }
-      await handleSignedOut()
+      await handleSignedOut(true)
+      intentionalSignOut = false
       set({ busy: false, notice: 'Your account and everything stored with it have been deleted.' })
       return true
     } catch (error) {
@@ -173,6 +177,8 @@ function friendlyAuthError(message: string): string {
 
 let activeUid: string | null = null
 let authStarted = false
+/** True only while the user (or account deletion) is deliberately signing out. */
+let intentionalSignOut = false
 
 async function adoptSession(user: User): Promise<void> {
   const email = user.email ?? ''
@@ -182,8 +188,11 @@ async function adoptSession(user: User): Promise<void> {
   }
   const previousStored = await repo.getSetting<string>('account_uid', '')
   // If a different account left rows on this device, never mix them with the new account.
-  if (previousStored && previousStored !== user.id) {
+  const switchedAccount = previousStored !== '' && previousStored !== user.id
+  if (switchedAccount) {
     await repo.clearUserData()
+    // The previous account's display name must not carry over to the new one.
+    await repo.setSetting('profile_name', '')
   }
   activeUid = user.id
   repo.setActiveUserId(user.id)
@@ -203,7 +212,8 @@ async function adoptSession(user: User): Promise<void> {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>
   const metaName = typeof meta.full_name === 'string' ? meta.full_name.trim() : typeof meta.name === 'string' ? meta.name.trim() : ''
   const current = useApp.getState().profile
-  const name = current.name.trim() || metaName || (email ? email.split('@')[0] : '')
+  const baseName = switchedAccount ? '' : current.name.trim()
+  const name = baseName || metaName || (email ? email.split('@')[0] : '')
   useApp.getState().setProfile({ email, guest: false, name })
   await useApp.getState().refresh()
   if (claimed > 0) {
@@ -212,18 +222,36 @@ async function adoptSession(user: User): Promise<void> {
   void syncNow({ reason: 'sign-in' })
 }
 
-async function handleSignedOut(): Promise<void> {
+/**
+ * Leave the signed-in state. `clearLocal` is true only for a deliberate sign-out or account
+ * deletion (privacy: the next person on this device starts blank). An involuntary sign-out
+ * (expired/revoked session, failed refresh while offline) keeps every local note and the
+ * unsent queue so nothing written on this device is lost.
+ */
+async function handleSignedOut(clearLocal = false): Promise<void> {
   const stored = await repo.getSetting<string>('account_uid', '')
-  const hadAccount = activeUid != null || stored !== ''
+  const wasSignedIn = activeUid != null
+  const hadAccount = wasSignedIn || stored !== ''
   activeUid = null
   configureSync(null)
-  if (hadAccount) {
+  if (clearLocal && hadAccount) {
     await repo.clearUserData()
     await repo.setSetting('account_uid', '')
   }
   useAuth.setState({ userId: null, email: '' })
-  // Clear the previous account's name as well; a guest starts with a blank profile on this device.
-  useApp.getState().setProfile({ name: '', email: '', guest: true })
+  if (clearLocal) {
+    // Clear the previous account's name as well; a guest starts with a blank profile on this device.
+    useApp.getState().setProfile({ name: '', email: '', guest: true })
+  } else {
+    const current = useApp.getState().profile
+    useApp.getState().setProfile({ name: current.name, email: '', guest: true })
+    if (wasSignedIn) {
+      const message =
+        'You were signed out. Your notes are still on this device — sign in again to keep syncing.'
+      useAuth.setState({ notice: message })
+      useUI.getState().showToast(message)
+    }
+  }
   await useApp.getState().refresh()
 }
 
@@ -238,7 +266,9 @@ export function initAuth(): void {
     // Supabase warns against awaiting other Supabase calls inside this callback.
     void Promise.resolve().then(async () => {
       if (event === 'SIGNED_OUT') {
-        await handleSignedOut()
+        const deliberate = intentionalSignOut
+        intentionalSignOut = false
+        await handleSignedOut(deliberate)
         useAuth.setState({ ready: true })
         return
       }
@@ -252,7 +282,7 @@ export function initAuth(): void {
     .getSession()
     .then(async ({ data }) => {
       if (data.session?.user) await adoptSession(data.session.user)
-      else await handleSignedOut()
+      else await handleSignedOut(false)
     })
     .catch((error) => {
       console.error('[faithnote] session restore failed', error)

@@ -1,3 +1,4 @@
+import { OfflineBanner } from './components/OfflineBanner'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Shell } from './components/Shell'
@@ -78,6 +79,7 @@ function Loading() {
 function Workspace({ dock = false }: { dock?: boolean }) {
   return (
     <main className={dock ? 'app-main app-main--workspace app-main--dock' : 'app-main app-main--workspace'}>
+      <OfflineBanner />
       <Outlet />
     </main>
   )

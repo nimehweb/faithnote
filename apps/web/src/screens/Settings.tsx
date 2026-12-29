@@ -21,6 +21,7 @@ import { repo } from '../lib/db/repository'
 import { refreshSyncCounters, scheduleSync, syncNow, useSync } from '../lib/sync/service'
 import { TRANSLATIONS } from '../lib/bible'
 import { formatRelativeTime } from '../lib/dates'
+import { getStorageEstimate, storageSummary, type StorageEstimate } from '../lib/storage'
 import type { Translation } from '../lib/types'
 
 const LEGACY_PREVIEW_KEY = 'faithnote-preview-v1'
@@ -54,8 +55,19 @@ export function Settings() {
 
   const [resetOpen, setResetOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [storage, setStorage] = useState<StorageEstimate | null | undefined>(undefined)
   const [importing, setImporting] = useState(false)
   const fileRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    getStorageEstimate().then((est) => {
+      if (!cancelled) setStorage(est)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     void refreshSyncCounters()
@@ -342,6 +354,16 @@ export function Settings() {
               <Download size={15} aria-hidden="true" />
               Download
             </button>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row__main">
+              <div className="settings-row__title">Storage on this device</div>
+              <div className="settings-row__desc">
+                {storage === undefined ? 'Checking…' : storageSummary(storage ?? null)}{' '}
+                Notes, cached chapters and downloaded Bible translations live here; when space runs
+                low, remove an offline translation in the Bible screen.
+              </div>
+            </div>
           </div>
           <div className="settings-row">
             <div className="settings-row__main">

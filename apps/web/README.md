@@ -1,10 +1,12 @@
-# Faith Note — web app (Phase 6: Faith AI, sermon note tabs, inline explanations)
+# Faith Note — web app (Phase 7: offline hardening, release)
 
 React 19 + TypeScript + Vite front-end for Faith Note. Local-first: everything is written to
 IndexedDB (Dexie) first and works offline; Supabase auth, sync, backups and account
 deletion are wired in, and the Bible reader now reads from the self-hosted public-domain
-Bible database (KJV, WEB, BSB, ASV, YLT) with full-Bible search and offline packs. The
-Cloudflare Worker AI backend lands in Phase 5 (see `../../docs/03-roadmap.md`).
+Bible database (KJV, WEB, BSB, ASV, YLT) with full-Bible search and offline packs. AI
+(Smart Notes listening, suggestions, Faith AI) runs through the deployed Cloudflare Worker
+`faithnote-ai.nimehweb.workers.dev` (see `../worker`). Release steps:
+`../../docs/04-release.md`; final report: `../../docs/05-final-report.md`.
 
 ## Run it
 
@@ -127,9 +129,28 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   token (`VITE_AI_WORKER_URL`, default `https://faithnote-ai.nimehweb.workers.dev`), with
   typed errors (`sign_in_required`, `offline`, `quota_exceeded`, `rate_limited`, `timeout`,
   …). CSP in `index.html` / `public/_headers` allows the Worker origin.
-- **Prayer journal, reading plans, Growth centre, Tasks, Settings, Welcome, Privacy,
-  Install.**
-- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **109 tests**: legacy/preview
+- **Offline & PWA (Phase 7):**
+  - Service worker (prompt mode): a new deploy shows "A new version of Faith Note is ready →
+    Reload" instead of swapping files under an open editor; first install shows "Faith Note
+    is ready to work offline". 32 precache entries.
+  - `OfflineBanner` (`components/OfflineBanner.tsx`, `lib/useOnline.ts`) appears in the main
+    shell and the workspace layouts whenever the browser is offline.
+  - Bible reads offline-first: `loadChapter` / `searchBible` skip the network when
+    `navigator.onLine === false` and time out after 8 s, so the cached chapter, offline pack
+    or bundled sample (Proverbs 4 KJV) shows immediately instead of hanging.
+  - Settings → **Storage on this device** shows usage/quota (`lib/storage.ts`).
+  - Auth hardening: a deliberate Sign out / Delete account clears this device (privacy); an
+    involuntary sign-out (expired/revoked session) keeps local notes and tells the user to
+    sign in again; signing in with a different account clears the previous account's rows
+    and display name.
+  - `../../netlify.toml` sets the base/build/publish for Netlify; `_headers` keeps CSP and
+    `Permissions-Policy: microphone=(self)`; `_redirects` gives the SPA fallback.
+- **Privacy:** rewritten for the real architecture — what is stored, the Cloudflare Workers
+  AI processing (chunked audio not stored, zero retention for the models used, transcript
+  slices, usage metadata and hashed IP), sub-processors, deletion, AI accuracy framing,
+  sign-out behaviour.
+- **Prayer journal, reading plans, Growth centre, Tasks, Settings, Welcome, Privacy.**
+- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **119 tests**: legacy/preview
   migration and untouched old data, backup v2/v1 round-trips and secret stripping, the sync
   engine with an in-memory backend (push/pull, conflicts + attachment copies, LWW,
   tombstones/resurrection, retry/backoff, coalescing, cursor paging/ties, guest claim,
@@ -140,13 +161,16 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   recorder (chunk cadence, pause/resume, permission errors, mime selection), the live
   session controller (transcript pipeline, suggestion buffering + dedupe, quota/offline/
   sign-in handling, pause/tick/status updates) and Faith AI helpers (reference extraction,
-  suggestion HTML, session grouping, plain-text export, answer-to-note conversion).
+  suggestion HTML, session grouping, plain-text export, answer-to-note conversion), storage
+  formatting/estimate helpers, and Bible offline skip + network-timeout fallback.
 
 ## What is simulated or placeholder
 
 - Smart Notes: the optional "save the audio recording" mode (Record & Listen, playback,
   upload an existing file) is not built yet — default listening never stores audio, and the
   transcript timestamps are not linked to audio.
+- Real-device testing (iPhone Safari, Android Chrome, installed PWA) and the production
+  Netlify deploy / Supabase Auth settings are listed in `../../docs/05-final-report.md` §6.
 - `sermons` / `transcripts` / `ai_suggestions` are saved locally but not yet in the sync
   adapters, so they stay on this device until a later phase.
 - Faith AI answers are non-streaming (the Worker returns the full JSON answer at once) and
@@ -167,14 +191,15 @@ src/
   components/          Shell, Editor (TipTap), DrawingCanvas, AttachmentGallery, Toast,
                        Sheet, Select, PageHeader, SyncStatusSheet, OfflineBanner, …
   screens/             Home, Notes, NoteEditor, SmartNotes, Bible, SavedVerses, Prayer,
-                       More, Tasks, FaithAI, Plans, Growth, Settings, Welcome, Privacy, Install
+                       More, Tasks, FaithAI, Plans, Growth, Settings, Welcome, Privacy
   lib/
     db/                types, db (Dexie), mappers, repository (+outbox), migrate, backup, tests
     sync/              backend, adapters, supabase-backend, engine, service, lifecycle, tests
     supabase/          browser client (publishable key only)
     auth.ts, store.ts, attachments.ts, books.ts, bible.ts, dates.ts, seed.ts, types.ts
     ai.ts (Worker client), recorder.ts (chunked mic capture), live-notes.ts (session pipeline),
-    faith-ai.ts (modes, suggestion HTML, grouping, export, answer→note)
+    faith-ai.ts (modes, suggestion HTML, grouping, export, answer→note),
+    storage.ts (usage/quota helpers), useOnline.ts (connectivity hook)
   styles/              tokens.css, base.css, components.css, screens.css
   test/                vitest setup (fake-indexeddb, Node Blob)
 ```

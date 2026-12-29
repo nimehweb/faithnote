@@ -2,7 +2,7 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
-## Repository and environments (Phase 6)
+## Repository and environments (Phase 7)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
@@ -35,6 +35,16 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
   add-to-note, add-to-prayer-journal, add-to-tasks and export/share (copy, .txt, Web
   Share). Verified live in the browser (explain Proverbs 4:20-22, related scriptures,
   save-as-note, tab actions, export sheet). 109 web tests.
+- **Offline hardening & release (Phase 7):** offline banner in both layouts, Bible
+  offline-first fallback with an 8 s network timeout (fixed a hang when offline), service
+  worker update prompt ("A new version is ready → Reload"), storage usage row in Settings,
+  Privacy policy rewritten for the real architecture, auth hardening (involuntary sign-out
+  keeps local notes; deliberate sign-out / account switch clears the device; previous
+  account's name never carries over), `netlify.toml`, release runbook
+  (`docs/04-release.md`) and final report (`docs/05-final-report.md`). Verified on the
+  production build offline: all routes, offline note create/edit/reload, AI offline states,
+  offline→online sync (confirmed via REST), conflict drill ("Conflicted copy — …"), SW
+  update prompt, three auth paths. 119 web tests.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`

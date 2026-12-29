@@ -76,6 +76,30 @@ describe('loadChapter', () => {
     expect(res.verses).toHaveLength(27)
   })
 
+  it('skips the network entirely when the browser is offline', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    try {
+      const res = await loadChapter('KJV', 'Proverbs', 4)
+      expect(res.source).toBe('sample')
+      expect(mocks.from).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+    }
+  })
+
+  it('falls back to the bundled sample when the network call hangs', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.from.mockReturnValue(thenable(new Promise(() => {})))
+      const promise = loadChapter('KJV', 'Proverbs', 4)
+      await vi.advanceTimersByTimeAsync(8100)
+      const res = await promise
+      expect(res.source).toBe('sample')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('throws a helpful error when neither network, cache, pack nor sample has the chapter', async () => {
     mocks.from.mockReturnValue(thenable(offlineError))
     await expect(loadChapter('YLT', 'Genesis', 1)).rejects.toThrow(/Could not load this chapter/)

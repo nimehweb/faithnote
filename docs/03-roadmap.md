@@ -90,6 +90,14 @@ nothing is uploaded; mic indicator is visible throughout.
 returned reference is either verified against `bible_verses` or marked unverified;
 usage table has no transcript text.
 
+**Status (2026-12-29):** done. `apps/worker` (Hono + zod + jose; `/v1/transcribe`,
+`/v1/suggest`, `/v1/ask`, `/v1/usage`, `/v1/health`), 49 tests, deployed at
+`faithnote-ai.nimehweb.workers.dev`. `0006_ai_quota.sql` + 31 pgTAP tests (quotas
+transcribe 5,400 s / suggest 300 / ask 60 per day, hashed-IP ceiling). Models: Whisper
+large-v3-turbo, `@cf/zai-org/glm-4.7-flash` for suggestions, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
+for Faith AI (DeepSeek v4.1 flash is wired but paid-plan only). Verified live: transcribe,
+suggest and ask.
+
 ## Phase 6 — Live Smart Notes and Faith AI (weeks 8–9)
 
 - Smart Notes screen: editor + collapsible AI panel (bottom sheet on mobile), live
@@ -105,6 +113,13 @@ usage table has no transcript text.
 **Exit:** acceptance criteria 3–11, 13–16 of the brief pass on a real phone; a 45-minute
 sermon runs start to finish on a mid-range Android over 4G without losing a keystroke.
 
+**Status (2026-12-29):** done in `apps/web` — Smart Notes live listening against the real
+Worker, inline Explain / Related on suggestion cards, post-sermon note tabs with
+add-to-note / prayer journal / tasks and export (copy, .txt, Web Share), Faith AI screen on
+`/v1/ask` with 8 modes, verified-Scripture badges, Save as note and deep links. Verified in
+the browser (explain, related, save-as-note, inline explain, tabs, export, signed-out /
+offline / error states). Open: real-phone 45-minute session (Phase 7 list).
+
 ## Phase 7 — Offline hardening, testing, release (week 10)
 
 - Offline matrix tests, interrupted-connection tests, quota/storage pressure, long
@@ -117,6 +132,15 @@ sermon runs start to finish on a mid-range Android over 4G without losing a keys
 
 **Exit:** brief §16 acceptance criteria all verified with evidence; known limitations
 written down.
+
+**Status (2026-12-29):** done in code and docs — offline hardening (offline banner, Bible
+offline fallback + 8 s network timeout, involuntary sign-out keeps local notes, account
+switch clears previous data/name), service-worker update prompt, storage usage row, Privacy
+rewritten, `netlify.toml` + release runbook (`docs/04-release.md`), final report
+(`docs/05-final-report.md`). Offline matrix, offline note edit, offline→online sync and a
+conflict drill verified in the browser on the production build. Open (needs owner accounts /
+real devices): Netlify production deploy, production Supabase Auth settings, real-phone
+testing, optional saved-recording mode, syncing of sermon sessions.
 
 ## Acceptance criteria map (brief §16)
 

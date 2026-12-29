@@ -46,6 +46,29 @@ export interface ChapterResult {
   source: ChapterSource
 }
 
+const NETWORK_TIMEOUT_MS = 8000
+
+/** Resolve with the network result or reject after `ms` so offline reading never hangs. */
+function withTimeout<T>(value: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('network timeout')), ms)
+    Promise.resolve(value).then(
+      (v) => {
+        clearTimeout(timer)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(timer)
+        reject(e)
+      },
+    )
+  })
+}
+
+function browserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+}
+
 const chapterKey = (tr: string, book: number, chapter: number) => `${tr}:${book}:${chapter}`
 const bookKey = (tr: string, book: number) => `${tr}:${book}`
 
@@ -78,14 +101,18 @@ export async function loadChapter(
   }
 
   try {
-    const { data, error } = await supabase
-      .from('bible_verses')
-      .select('verse,text')
-      .eq('translation', tr)
-      .eq('book', num)
-      .eq('chapter', chapter)
-      .order('verse', { ascending: true })
-      .limit(400)
+    if (browserOffline()) throw new Error('offline')
+    const { data, error } = await withTimeout(
+      supabase
+        .from('bible_verses')
+        .select('verse,text')
+        .eq('translation', tr)
+        .eq('book', num)
+        .eq('chapter', chapter)
+        .order('verse', { ascending: true })
+        .limit(400),
+      NETWORK_TIMEOUT_MS,
+    )
     if (error) throw error
     if (data && data.length > 0) {
       const verses = data.map((row) => ({ v: Number(row.verse), t: String(row.text) }))
@@ -135,11 +162,15 @@ export async function searchBible(
   const q = query.trim()
   if (!q) return { hits: [], source: 'network' }
   try {
-    const { data, error } = await supabase.rpc('search_bible', {
-      p_query: q,
-      p_translation: tr,
-      p_limit: limit,
-    })
+    if (browserOffline()) throw new Error('offline')
+    const { data, error } = await withTimeout(
+      supabase.rpc('search_bible', {
+        p_query: q,
+        p_translation: tr,
+        p_limit: limit,
+      }),
+      NETWORK_TIMEOUT_MS,
+    )
     if (error) throw error
     const rows = (data ?? []) as { book: number; chapter: number; verse: number; text: string }[]
     return {

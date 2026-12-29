@@ -1827,3 +1827,23 @@
 .sn-explain-error {
   color: var(--danger, #e0776b);
 }
+
+/* ---------- Phase 7: offline banner ---------- */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  background: var(--gold-soft);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.offline-banner svg {
+  flex: none;
+  color: var(--gold);
+}
