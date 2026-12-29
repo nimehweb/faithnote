@@ -12,9 +12,39 @@ deployed.
 
 ## A. Deploy
 
-### 1. Web app — Netlify
+### 1. Web app — Vercel (recommended) or Netlify
 
-`netlify.toml` at the repo root already sets `base = "apps/web"`, `command = "npm run build"`,
+Both are configured in the repo.
+
+**Vercel.** `vercel.json` exists at the repo root (works when the project's Root Directory is
+left at `./`) and in `apps/web` (works when Root Directory is `apps/web`). Both carry the SPA
+rewrite and the same headers as `_headers` (CSP, `Permissions-Policy` with
+`microphone=(self)`, `sw.js` no-cache, hashed assets immutable) — Vercel ignores Netlify's
+`_headers` / `_redirects`, so keep the two `vercel.json` files in sync if headers change.
+
+Dashboard: **vercel.com/new → Import Git Repository → `nimehweb/faithnote`** → leave Root
+Directory as `./` (or set `apps/web`) → Framework preset is detected/ignored because the
+build command is explicit → add the environment variables below (optional — the app ships
+the same defaults) → **Deploy**.
+
+CLI (after `npx vercel login`):
+
+```bash
+cd C:/Users/USER/faithnote
+npx vercel link --yes --project faithnote
+npx vercel env add VITE_SUPABASE_URL production          # paste the value when prompted
+npx vercel env add VITE_SUPABASE_PUBLISHABLE_KEY production
+npx vercel env add VITE_AI_WORKER_URL production
+npx vercel --prod
+```
+
+After the first deploy, add the Vercel domain (e.g. `https://faithnote.vercel.app`) to
+`ALLOWED_ORIGINS` in `apps/worker/wrangler.jsonc` and run `npx wrangler deploy` in
+`apps/worker`, otherwise AI calls from the site get `403 origin_not_allowed`. Preview
+deployments (`faithnote-<hash>-<scope>.vercel.app`) are separate origins — add them too if
+you want AI on previews. Also update Supabase Auth URLs (B.1) to the Vercel domain.
+
+**Netlify.** `netlify.toml` at the repo root sets `base = "apps/web"`, `command = "npm run build"`,
 `publish = "dist"`. Either connect the GitHub repo to Netlify (Site configuration → Build &
 deploy → Base directory `apps/web`) or deploy a local build:
 
@@ -42,8 +72,10 @@ the Worker origin) and `Permissions-Policy: microphone=(self)` so Smart Notes ca
 After the first deploy, check the response headers:
 
 ```bash
-curl -sI https://faithnote.netlify.app | grep -i "permissions-policy\|content-security-policy"
+curl -sI https://faithnote.vercel.app | grep -i "permissions-policy\|content-security-policy"
 # Permissions-Policy: …, microphone=(self)
+curl -sI https://faithnote.vercel.app/notes | head -1     # 200 (SPA rewrite to index.html)
+curl -s -o /dev/null -w "%{http_code}" https://faithnote.vercel.app/sw.js   # 200, Cache-Control: no-cache
 ```
 
 If the site uses a custom domain (e.g. `app.faithnote.com`), add that origin to
@@ -111,7 +143,7 @@ curl -s https://faithnote-ai.nimehweb.workers.dev/v1/health
 
 ### 4. Order of operations
 
-1. Supabase Auth settings (B.1) → 2. Netlify build with env vars → 3. Worker
+1. Supabase Auth settings (B.1) → 2. Vercel (or Netlify) build with env vars → 3. Worker
 `ALLOWED_ORIGINS` + deploy → 4. Smoke checks (C) → 5. share the URL.
 
 ---
@@ -155,9 +187,10 @@ move to Workers Paid ($5/month) — it also unlocks the 1M-context DeepSeek mode
 
 ### B.4 Rollback
 
-- Web: Netlify → Deploys → pick the previous deploy → **Publish deploy**. (The service
-  worker is in prompt mode, so open tabs keep working until the user taps Reload on the
-  "A new version of Faith Note is ready" toast.)
+- Web: Vercel → Deployments → previous deployment → **Promote to Production** (or
+  `npx vercel rollback`); Netlify → Deploys → **Publish deploy**. (The service worker is in
+  prompt mode, so open tabs keep working until the user taps Reload on the "A new version of
+  Faith Note is ready" toast.)
 - Worker: `cd apps/worker && npx wrangler rollback` (or redeploy the previous commit).
 - Database: migrations are additive; do not drop columns in a hurry. Restore from backup if
   needed.

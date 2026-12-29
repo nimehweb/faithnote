@@ -135,9 +135,10 @@ offline-first PWA:
 
 ## 6. Known limitations and what remains open
 
-1. **Production deploy not done:** the site owner's Netlify account (and possibly a custom
-   domain) is needed. `netlify.toml`, `_headers` (CSP + `microphone=(self)`), `_redirects`
-   and the three `VITE_*` env vars are ready; steps in `docs/04-release.md`.
+1. **Production deploy not done:** a hosting account (Vercel or Netlify) and possibly a
+   custom domain are needed. `vercel.json` (root + `apps/web`: SPA rewrite, CSP,
+   `microphone=(self)`, `sw.js` no-cache) and `netlify.toml` / `_headers` / `_redirects`
+   are ready; steps in `docs/04-release.md`.
 2. **Production Supabase Auth settings:** the dev project still has Site URL
    `http://127.0.0.1:5173` and "Confirm email" off (auto-confirm). Before public sign-ups:
    set Site URL + redirect URLs and enable confirmation — after configuring custom SMTP

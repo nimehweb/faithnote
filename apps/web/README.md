@@ -145,6 +145,8 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
     and display name.
   - `../../netlify.toml` sets the base/build/publish for Netlify; `_headers` keeps CSP and
     `Permissions-Policy: microphone=(self)`; `_redirects` gives the SPA fallback.
+  - `../../vercel.json` and `vercel.json` (this folder) carry the same headers plus the SPA
+    rewrite for Vercel, so the repo deploys as-is with Root Directory `./` or `apps/web`.
 - **Privacy:** rewritten for the real architecture — what is stored, the Cloudflare Workers
   AI processing (chunked audio not stored, zero retention for the models used, transcript
   slices, usage metadata and hashed IP), sub-processors, deletion, AI accuracy framing,
