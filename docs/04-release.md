@@ -5,8 +5,27 @@ Everything needed to put the rebuilt app in front of real users. Two parts: **A.
 and Netlify before announcing the URL).
 
 The new web app lives in `apps/web`; the AI backend in `apps/worker`; the database schema and
-tests in `supabase/`. The legacy single-file site stays untouched on Netlify until this is
-deployed.
+tests in `supabase/`. The legacy single-file site stays untouched on Netlify.
+
+## Deployment status (29 Dec 2026 — Vercel)
+
+- **Project:** Vercel `faithnote` (team `ademan2606-9253s-projects`) linked to
+  `github.com/nimehweb/faithnote`, production branch `main`. Every push to `main` builds and
+  promotes to production automatically.
+- **Production URL:** https://faithnote-ademan2606-9253s-projects.vercel.app
+  (branch alias https://faithnote-git-main-ademan2606-9253s-projects.vercel.app).
+- **Verified on the first deploy** (commit `c6d8383`, state READY): HTML served; CSP,
+  `Permissions-Policy: microphone=(self)`, `X-Frame-Options: DENY`, HSTS, nosniff headers
+  present; `/notes` rewritten to `index.html`; `/sw.js` served `no-cache`.
+- **Worker:** `ALLOWED_ORIGINS` now includes the Vercel production/branch origins plus
+  `https://faithnote-*-ademan2606-9253s-projects.vercel.app` (preview deploys) — wildcard
+  support added to the Worker and redeployed; CORS preflight from the Vercel origin → 204.
+- **Supabase Auth:** Site URL and redirect allow-list now point at the Vercel URL (local
+  hosts kept for dev). "Confirm email" is still off (no custom SMTP yet).
+- **One manual step left:** the project still has Vercel Authentication (Deployment
+  Protection) switched on, so visitors get a 302 to Vercel SSO. Turn it off once:
+  **Vercel → faithnote → Settings → Deployment Protection → Vercel Authentication →
+  Disabled**. Nothing else is needed for public access.
 
 ---
 
@@ -124,7 +143,7 @@ npx wrangler secret put IP_HASH_SECRET
 | Var | Current value | Note |
 |---|---|---|
 | `SUPABASE_URL` | project URL | |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,https://faithnote.netlify.app` | add the real site origin / custom domain |
+| `ALLOWED_ORIGINS` | localhost, `https://faithnote.netlify.app`, Vercel production + branch origins, `https://faithnote-*-ademan2606-9253s-projects.vercel.app` | add a custom domain; `*` entries match one subdomain label |
 | `WHISPER_MODEL` | `@cf/openai/whisper-large-v3-turbo` | transcription |
 | `LLM_MODEL` | `@cf/zai-org/glm-4.7-flash` | Smart Notes suggestions |
 | `LLM_MODEL_ASK` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Faith AI (works on the Workers **Free** plan) |
@@ -156,8 +175,8 @@ Current dev-project values (set during Phase 2) are **not production-ready**:
 
 | Setting | Now | Change to |
 |---|---|---|
-| Site URL | `http://127.0.0.1:5173` | `https://faithnote.netlify.app` (or custom domain) |
-| Redirect URLs | localhost only | add `https://faithnote.netlify.app/**` and keep localhost for dev |
+| Site URL | `https://faithnote-ademan2606-9253s-projects.vercel.app` (done) | update if a custom domain is added |
+| Redirect URLs | localhost + Vercel production / branch / preview wildcard (done) | add the custom domain if any |
 | Confirm email (`mailer_autoconfirm`) | `true` (on) | **off** so new accounts verify their email |
 
 Switching "Confirm email" off requires working email delivery: the built-in Supabase SMTP is

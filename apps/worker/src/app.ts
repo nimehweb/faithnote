@@ -48,6 +48,27 @@ function parseOrigins(value: string | undefined): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Allow-list matching: exact origins, `*` for anything, and entries containing `*` as a
+ * subdomain wildcard (e.g. `https://faithnote-*-scope.vercel.app` matches preview deploys).
+ * `*` never crosses a `/`, so a wildcard entry cannot match a look-alike host path or another domain.
+ */
+function originAllowed(allowed: string[], origin: string): boolean {
+  for (const entry of allowed) {
+    if (entry === '*' || entry === origin) return true
+    if (!entry.includes('*')) continue
+    // Single-wildcard entries match one subdomain segment: https://app-*-scope.vercel.app
+    const parts = entry.split('*')
+    if (parts.length !== 2) continue
+    const [before, after] = parts
+    if (origin.length <= before.length + after.length) continue
+    if (!origin.startsWith(before) || !origin.endsWith(after)) continue
+    const middle = origin.slice(before.length, origin.length - after.length)
+    if (middle.length > 0 && middle.length <= 80 && !middle.includes('/')) return true
+  }
+  return false
+}
+
 function estimateAudioSeconds(bytes: number, contentType: string): number {
   if (contentType === 'audio/wav' || contentType === 'audio/x-wav' || contentType === 'audio/wave') {
     return Math.ceil(bytes / 32000)
@@ -71,7 +92,7 @@ app.use('*', async (c, next) => {
   const origin = c.req.header('origin') ?? null
   const allowed = parseOrigins(c.env.ALLOWED_ORIGINS)
   if (origin) {
-    const ok = allowed.includes('*') || allowed.includes(origin)
+    const ok = originAllowed(allowed, origin)
     if (!ok) {
       return c.json({ error: 'origin_not_allowed', message: 'This origin is not allowed to call Faith Note AI.' }, 403)
     }

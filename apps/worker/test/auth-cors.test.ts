@@ -127,3 +127,44 @@ describe('Supabase JWT verification', () => {
     expect((rpc?.body as { p_user_id: string }).p_user_id).toBe('11111111-1111-4111-8111-111111111111')
   })
 })
+
+describe('CORS wildcard origins', () => {
+  const env = () =>
+    makeEnv({
+      ALLOWED_ORIGINS:
+        'http://localhost:5173,https://faithnote-*.vercel-preview.test,https://faithnote.example.app',
+    })
+
+  it('matches a single-wildcard subdomain origin and echoes it', async () => {
+    const res = await app.request(
+      '/v1/usage',
+      { method: 'OPTIONS', headers: { Origin: 'https://faithnote-abc123-preview.vercel-preview.test' } },
+      env(),
+    )
+    expect(res.status).toBe(204)
+    expect(res.headers.get('access-control-allow-origin')).toBe(
+      'https://faithnote-abc123-preview.vercel-preview.test',
+    )
+    expect(res.headers.get('vary')).toContain('Origin')
+  })
+
+  it('refuses look-alike hosts, paths and nested wildcards', async () => {
+    for (const origin of [
+      'https://evil.vercel-preview.test',
+      'https://faithnote-.vercel-preview.test',
+      'https://faithnote-a/b.vercel-preview.test',
+      'https://faithnote-a.vercel-preview.test.evil.example',
+      'http://faithnote-a.vercel-preview.test',
+    ]) {
+      const res = await app.request('/v1/usage', { headers: { Origin: origin } }, env())
+      expect(res.status, origin).toBe(403)
+    }
+  })
+
+  it('keeps exact matching for plain entries', async () => {
+    const ok = await app.request('/v1/usage', { method: 'OPTIONS', headers: { Origin: 'https://faithnote.example.app' } }, env())
+    expect(ok.status).toBe(204)
+    const bad = await app.request('/v1/usage', { method: 'OPTIONS', headers: { Origin: 'https://faithnote.example.app.evil.test' } }, env())
+    expect(bad.status).toBe(403)
+  })
+})

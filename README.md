@@ -5,6 +5,12 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
 ## Repository and environments (Phase 7)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
+- **Web app (live, Vercel):** https://faithnote-ademan2606-9253s-projects.vercel.app —
+  project `faithnote` (team `ademan2606-9253s-projects`) linked to this repo, production
+  branch `main`; every push auto-deploys. `vercel.json` (root + `apps/web`) carries the
+  monorepo build, SPA rewrite and security headers. Note: the project's Vercel
+  Authentication (Deployment Protection) must be disabled in the dashboard for public
+  access — see `docs/04-release.md`.
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
   https://iqktavpbqrvfunciqqbb.supabase.co. Migrations 0001–0005 applied; pgTAP suites
   pass 105/105 (88 RLS/storage + 17 Bible search); end-to-end sign-in, RLS isolation,

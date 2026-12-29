@@ -135,14 +135,16 @@ offline-first PWA:
 
 ## 6. Known limitations and what remains open
 
-1. **Production deploy not done:** a hosting account (Vercel or Netlify) and possibly a
-   custom domain are needed. `vercel.json` (root + `apps/web`: SPA rewrite, CSP,
-   `microphone=(self)`, `sw.js` no-cache) and `netlify.toml` / `_headers` / `_redirects`
-   are ready; steps in `docs/04-release.md`.
-2. **Production Supabase Auth settings:** the dev project still has Site URL
-   `http://127.0.0.1:5173` and "Confirm email" off (auto-confirm). Before public sign-ups:
-   set Site URL + redirect URLs and enable confirmation — after configuring custom SMTP
-   (built-in SMTP is heavily rate-limited).
+1. **Production deploy — done on Vercel** (29 Dec 2026): project `faithnote` linked to
+   `nimehweb/faithnote`, production URL
+   https://faithnote-ademan2606-9253s-projects.vercel.app, auto-deploys on every push to
+   `main`; Worker origins and Supabase Auth URLs updated. Remaining: switch off **Vercel
+   Authentication** in the Vercel dashboard (Project → Settings → Deployment Protection) so
+   the site stops redirecting visitors to Vercel SSO.
+2. **Production Supabase Auth settings:** Site URL + redirect URLs now point at the Vercel
+   URL, but "Confirm email" is still off (auto-confirm) because no custom SMTP is set up.
+   Before public sign-ups: configure SMTP and enable confirmation (built-in SMTP is heavily
+   rate-limited).
 3. **Real-phone testing not done here:** iPhone Safari, Android Chrome, installed PWA over
    mobile data; a 45-minute live session on a mid-range Android over 4G; the 7-day offline
    period was reasoned about and partly exercised (reloads after days work the same way —
