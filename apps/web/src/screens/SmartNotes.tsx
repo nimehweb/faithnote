@@ -3,10 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { Editor as TiptapEditor } from '@tiptap/react'
 import {
   ArrowLeft,
+  BookOpen,
   BookmarkPlus,
   Check,
+  ExternalLink,
   FilePlus2,
   Info,
+  Link2,
   Mic,
   Pause,
   Pencil,
@@ -24,16 +27,25 @@ import { useNoteAutosave } from '../lib/useNoteAutosave'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { formatClock } from '../lib/dates'
 import { repo } from '../lib/db/repository'
-import type { AiSuggestionRow } from '../lib/db/types'
 import {
   AI_ENABLED,
+  askFaithAi,
   getAiUsage,
   suggestFromTranscript,
   transcribeChunk,
   type AiUsageFeature,
-  type SuggestionKind,
-  type SuggestionSource,
+  type AskResult,
 } from '../lib/ai'
+import {
+  FROM_DB_KIND,
+  KIND_LABEL,
+  MODE_META,
+  SOURCE_LABEL,
+  TO_DB_KIND,
+  faithAiErrorMessage,
+  suggestionAskInput,
+  suggestionHtml,
+} from '../lib/faith-ai'
 import { ChunkRecorder, DEFAULT_CHUNK_MS } from '../lib/recorder'
 import {
   LiveNotesController,
@@ -41,45 +53,6 @@ import {
   type LiveSuggestion,
   type TranscriptSegment,
 } from '../lib/live-notes'
-
-const KIND_LABEL: Record<SuggestionKind, string> = {
-  teaching: 'Main teaching',
-  point: 'Key point',
-  scripture: 'Scripture',
-  definition: 'Explanation',
-  prayer: 'Prayer point',
-  action: 'Action point',
-  question: 'Meditation question',
-  topic: 'Topic to study',
-}
-
-const TO_DB_KIND: Record<SuggestionKind, AiSuggestionRow['kind']> = {
-  teaching: 'teaching',
-  point: 'point',
-  scripture: 'reference',
-  definition: 'explanation',
-  prayer: 'prayer',
-  action: 'action',
-  question: 'question',
-  topic: 'topic',
-}
-
-const FROM_DB_KIND: Record<AiSuggestionRow['kind'], SuggestionKind> = {
-  teaching: 'teaching',
-  point: 'point',
-  reference: 'scripture',
-  explanation: 'definition',
-  prayer: 'prayer',
-  action: 'action',
-  question: 'question',
-  topic: 'topic',
-}
-
-const SOURCE_LABEL: Record<SuggestionSource, string> = {
-  said: 'from what was said',
-  inferred: 'inferred from the transcript',
-  recommended: 'AI recommendation',
-}
 
 const SESSION_NOTE_KEY = 'smart_notes_note_id'
 
@@ -95,36 +68,7 @@ const INITIAL_LIVE: LiveNotesState = {
   notice: null,
   suggestPaused: false,
   queueLength: 0,
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function suggestionHtml(s: LiveSuggestion): string {
-  const title = escapeHtml(s.title)
-  const body = escapeHtml(s.content)
-  if (s.kind === 'scripture' && s.scripture?.verified && s.scripture.text) {
-    return `<blockquote>${escapeHtml(s.scripture.text)} — ${escapeHtml(s.scripture.ref)} (${escapeHtml(s.scripture.translation)})</blockquote>`
-  }
-  switch (s.kind) {
-    case 'teaching':
-      return `<h2>${title}</h2><p>${body}</p>`
-    case 'scripture':
-      return `<blockquote>${title} — ${body}</blockquote>`
-    case 'prayer':
-      return `<h2>Prayer point</h2><p>${body}</p>`
-    case 'action':
-      return `<h2>Action point</h2><p>${body}</p>`
-    case 'question':
-      return `<h2>Meditation</h2><p>${body}</p>`
-    case 'definition':
-      return `<h2>Explanation</h2><p><strong>${title}</strong> — ${body}</p>`
-    case 'topic':
-      return `<h2>Topic to study</h2><p><strong>${title}</strong> — ${body}</p>`
-    default:
-      return `<h2>Key point</h2><p><strong>${title}</strong> — ${body}</p>`
-  }
+  summary: '',
 }
 
 function formatRemaining(usage: AiUsageFeature | { remaining: number } | null | undefined, unit: 'min' | 'count'): string {
@@ -155,6 +99,10 @@ export function SmartNotes() {
   const [panelOpen, setPanelOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
+  const [explain, setExplain] = useState<
+    Record<string, { mode: 'sermon_point' | 'related'; loading: boolean; result?: AskResult; error?: string }>
+  >({})
+  const translation = useApp((s) => s.bible.translation)
   const [accountUsage, setAccountUsage] = useState<AiUsageFeature[] | null>(null)
   const transcriptRef = useRef<HTMLDivElement | null>(null)
   const persistTimer = useRef<number | null>(null)
@@ -212,7 +160,13 @@ export function SmartNotes() {
     }))
     if (segments.length === 0 && suggestions.length === 0) return
     try {
-      await repo.saveSermonSession({ noteId: id, segments, suggestions, durationS: state.elapsed })
+      await repo.saveSermonSession({
+        noteId: id,
+        segments,
+        suggestions,
+        durationS: state.elapsed,
+        summary: state.summary,
+      })
     } catch {
       // local persistence is best-effort; the note itself is autosaved separately
     }
@@ -251,6 +205,7 @@ export function SmartNotes() {
     controllerRef.current = controller
     setLive(controller.getState())
     setEditingId(null)
+    setExplain({})
 
     let cancelled = false
     repo
@@ -397,6 +352,32 @@ export function SmartNotes() {
 
   const toggleSave = (s: LiveSuggestion) => {
     controllerRef.current?.setSuggestionStatus(s.id, s.status === 'saved' ? 'new' : 'saved')
+  }
+
+  const toggleExplain = (s: LiveSuggestion, mode: 'sermon_point' | 'related') => {
+    const current = explain[s.id]
+    if (current && current.mode === mode) {
+      setExplain((map) => {
+        const next = { ...map }
+        delete next[s.id]
+        return next
+      })
+      return
+    }
+    setExplain((map) => ({ ...map, [s.id]: { mode, loading: true } }))
+    askFaithAi({
+      mode,
+      input: suggestionAskInput(s),
+      ref: s.scripture?.verified ? s.scripture.ref : undefined,
+      translation,
+    })
+      .then((res) => setExplain((map) => ({ ...map, [s.id]: { mode, loading: false, result: res } })))
+      .catch((err) =>
+        setExplain((map) => ({
+          ...map,
+          [s.id]: { mode, loading: false, error: faithAiErrorMessage(err) },
+        })),
+      )
   }
 
   const newSession = () => {
@@ -612,6 +593,83 @@ export function SmartNotes() {
                       </button>
                     </>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    aria-pressed={explain[s.id]?.mode === 'sermon_point'}
+                    onClick={() => toggleExplain(s, 'sermon_point')}
+                  >
+                    <BookOpen size={14} aria-hidden="true" />
+                    Explain
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    aria-pressed={explain[s.id]?.mode === 'related'}
+                    onClick={() => toggleExplain(s, 'related')}
+                  >
+                    <Link2 size={14} aria-hidden="true" />
+                    Related
+                  </button>
+                </div>
+              ) : null}
+
+              {explain[s.id] ? (
+                <div className="suggestion__explain" aria-live="polite">
+                  {explain[s.id].loading ? (
+                    <p className="dim small">Faith AI is thinking…</p>
+                  ) : explain[s.id].error ? (
+                    <p className="small sn-explain-error">{explain[s.id].error}</p>
+                  ) : explain[s.id].result ? (
+                    <>
+                      <p className="suggestion__source">
+                        Faith AI · {MODE_META[explain[s.id].mode].label}
+                      </p>
+                      {explain[s.id].result!.answer
+                        .split(/\n{2,}/)
+                        .filter(Boolean)
+                        .map((p, i) => (
+                          <p key={i} className="suggestion__text suggestion__explain-p">
+                            {p}
+                          </p>
+                        ))}
+                      {explain[s.id]
+                        .result!.scriptures.slice(0, 2)
+                        .map((sc) => (
+                          <div
+                            key={sc.ref}
+                            className="suggestion__ref"
+                            data-verified={sc.verified}
+                          >
+                            <strong>
+                              {sc.ref} · {sc.translation}
+                            </strong>
+                            <span>
+                              {sc.verified && sc.quote
+                                ? sc.quote
+                                : 'Not found in the Bible database — check this reference.'}
+                            </span>
+                          </div>
+                        ))}
+                      {explain[s.id].result!.application ? (
+                        <p className="dim small suggestion__explain-p">
+                          {explain[s.id].result!.application}
+                        </p>
+                      ) : null}
+                      <Link
+                        to={`/faith-ai?mode=${explain[s.id].mode}&input=${encodeURIComponent(suggestionAskInput(s))}${
+                          s.scripture?.verified
+                            ? `&ref=${encodeURIComponent(s.scripture.ref)}`
+                            : ''
+                        }`}
+                        className="btn btn--ghost btn--sm"
+                        style={{ marginTop: 8 }}
+                      >
+                        <ExternalLink size={13} aria-hidden="true" />
+                        Open in Faith AI
+                      </Link>
+                    </>
+                  ) : null}
                 </div>
               ) : null}
             </article>

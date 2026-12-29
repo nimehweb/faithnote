@@ -2,7 +2,7 @@
 
 Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 2026.
 
-## Repository and environments (Phase 5)
+## Repository and environments (Phase 6)
 
 - **GitHub:** https://github.com/nimehweb/faithnote (public, `main`).
 - **Supabase (dev):** project `faithnote`, ref `iqktavpbqrvfunciqqbb`, region eu-west-2 —
@@ -27,6 +27,14 @@ Working folder for the Faith Note (faithnote.netlify.app) redesign project, Dec 
   `sermons` / `transcripts` / `ai_suggestions` and restored on reopen. Verified end-to-end
   in a browser against the deployed Worker (17 transcript segments, 11 suggestions, Add to
   note, reload restore). 97 web tests. CSP now allows the Worker origin.
+- **Faith AI + sermon note tabs (Phase 6):** Faith AI screen on the Worker's `/v1/ask` (8
+  study modes, verified Scripture quotes, context/application/meditation/prayer/follow-up
+  sections, Save as note, Copy, usage remaining, deep links from the Bible), inline
+  Explain / Related on Smart Notes suggestion cards, and post-sermon note tabs
+  (My notes / Summary / Transcript / Teachings / Scriptures / Prayer / Action) with
+  add-to-note, add-to-prayer-journal, add-to-tasks and export/share (copy, .txt, Web
+  Share). Verified live in the browser (explain Proverbs 4:20-22, related scriptures,
+  save-as-note, tab actions, export sheet). 109 web tests.
 - **Supabase (legacy, friend's):** `wtaxlzrjnjyqklynefjg` — still holds the original
   production data; not migrated yet.
 - **Local secrets:** the dev database password is in `.secrets/supabase-db-password.txt`

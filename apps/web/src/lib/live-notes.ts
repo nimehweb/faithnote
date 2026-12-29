@@ -53,6 +53,8 @@ export interface LiveNotesState {
   /** True once suggestions stopped for the session (quota, rate limit or sign-in). */
   suggestPaused: boolean
   queueLength: number
+  /** Rolling AI summary of the session so far. */
+  summary: string
 }
 
 export interface RecorderCallbacks {
@@ -96,6 +98,7 @@ export class LiveNotesController {
     notice: null,
     suggestPaused: false,
     queueLength: 0,
+    summary: '',
   }
   private recorder: RecorderLike | null = null
   private queue: { blob: Blob; durationMs: number; startedAt: number }[] = []
@@ -404,6 +407,7 @@ export class LiveNotesController {
         suggestions: [...this.state.suggestions, ...fresh],
         usage: res.usage ? { ...this.state.usage, suggest: res.usage } : this.state.usage,
         suggesting: false,
+        summary: res.summary || this.state.summary,
       }
       this.emit()
     } catch (err) {

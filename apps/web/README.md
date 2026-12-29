@@ -1,4 +1,4 @@
-# Faith Note — web app (Phase 5: live Smart Notes with AI listening)
+# Faith Note — web app (Phase 6: Faith AI, sermon note tabs, inline explanations)
 
 React 19 + TypeScript + Vite front-end for Faith Note. Local-first: everything is written to
 IndexedDB (Dexie) first and works offline; Supabase auth, sync, backups and account
@@ -99,13 +99,37 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   suggestions (with status) are saved locally in `sermons` / `transcripts` /
   `ai_suggestions` and restored when the screen reopens; "New sermon note" starts a fresh
   one. Audio chunks are never stored.
+- **Smart Notes explanations (Phase 6):** every suggestion card also has **Explain** and
+  **Related** — Faith AI answers inline under the card (mode `sermon_point` / `related`,
+  grounded in the suggestion's verified Scripture when it has one), with an "Open in Faith
+  AI" link for the full conversation. Listening keeps running.
+- **Faith AI (Phase 6):** wired to the Worker's `/v1/ask`. Eight study modes as chips
+  (Explain, Related, Topic, From a note, Meditation, Prayer, Action, Continue) with starter
+  cards; answers render as the main explanation plus only the sections that fit (verified
+  Scripture quotes with a Verified / Not verified badge, Context, How it applies, For
+  meditation, Prayer, Continue studying chips). Bible references in the question are
+  detected client-side (`extractRef`) and sent as `ref` so the Worker grounds the answer in
+  real Bible text. Deep links work from the Bible (`?mode=explain&ref=…`) and from note
+  tabs. Each answer can be copied or saved as a note (category Bible Study). Typed error
+  states: not signed in (banner + error card with Sign in), offline, quota with the reset
+  message, invalid reference, AI unavailable; the top bar shows how many questions remain
+  today.
+- **Post-sermon note tabs (Phase 6):** when a note has a Smart Notes session, the note
+  editor shows tabs — **My notes / Summary / Transcript / Teachings / Scriptures / Prayer /
+  Action** (with counts). Summary shows the rolling AI summary, listening time, segment and
+  suggestion counts, meditation questions and topics, plus "Ask Faith AI about this
+  sermon". Transcript shows timestamped segments with Copy. The other tabs list the session
+  suggestions with **Add to note** (inserts into the note even from another tab), **Ask
+  Faith AI**, **Open** (Bible), and for prayer/action **Add to prayer journal** / **Add to
+  tasks**. An export sheet offers Copy as text, Download .txt and Share (Web Share API) with
+  notes, summary, transcript and grouped suggestions — audio is never included.
 - **AI client (`lib/ai.ts`):** talks to the Cloudflare Worker with the Supabase access
   token (`VITE_AI_WORKER_URL`, default `https://faithnote-ai.nimehweb.workers.dev`), with
   typed errors (`sign_in_required`, `offline`, `quota_exceeded`, `rate_limited`, `timeout`,
   …). CSP in `index.html` / `public/_headers` allows the Worker origin.
-- **Prayer journal, reading plans, Growth centre, Tasks, Faith AI (preview answers with
-  bundled-text citations), Settings, Welcome, Privacy, Install.**
-- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **97 tests**: legacy/preview
+- **Prayer journal, reading plans, Growth centre, Tasks, Settings, Welcome, Privacy,
+  Install.**
+- **Tests (`npm test`):** Vitest + jsdom + fake-indexeddb — **109 tests**: legacy/preview
   migration and untouched old data, backup v2/v1 round-trips and secret stripping, the sync
   engine with an in-memory backend (push/pull, conflicts + attachment copies, LWW,
   tombstones/resurrection, retry/backoff, coalescing, cursor paging/ties, guest claim,
@@ -113,18 +137,20 @@ publishable key ever goes in the browser; never a `service_role` or AI provider 
   cache → offline pack → bundled sample fallbacks, search RPC + offline search), plan
   allocation and schedule helpers, memory scheduling, the AI client (auth/offline guards,
   transcribe/suggest/ask/usage request shapes, 429 quota and 401 mapping), the chunk
-  recorder (chunk cadence, pause/resume, permission errors, mime selection) and the live
+  recorder (chunk cadence, pause/resume, permission errors, mime selection), the live
   session controller (transcript pipeline, suggestion buffering + dedupe, quota/offline/
-  sign-in handling, pause/tick/status updates).
+  sign-in handling, pause/tick/status updates) and Faith AI helpers (reference extraction,
+  suggestion HTML, session grouping, plain-text export, answer-to-note conversion).
 
 ## What is simulated or placeholder
 
-- Faith AI screen: still deterministic preview answers for sample questions (Phase 6 will
-  wire it to the Worker's `/v1/ask`, which is live and tested).
 - Smart Notes: the optional "save the audio recording" mode (Record & Listen, playback,
-  upload an existing file) is not built yet — default listening never stores audio.
-  `sermons` / `transcripts` / `ai_suggestions` are saved locally but not yet in the sync
+  upload an existing file) is not built yet — default listening never stores audio, and the
+  transcript timestamps are not linked to audio.
+- `sermons` / `transcripts` / `ai_suggestions` are saved locally but not yet in the sync
   adapters, so they stay on this device until a later phase.
+- Faith AI answers are non-streaming (the Worker returns the full JSON answer at once) and
+  conversations are not saved — use "Save as note" to keep an answer.
 - Bible data: five public-domain translations are seeded in Supabase and used by the app;
   five chapters remain bundled in `bible-sample.json` as a first-launch offline fallback.
   No copyrighted translations (NIV, ESV, NKJV, AMP) are included.
@@ -147,7 +173,8 @@ src/
     sync/              backend, adapters, supabase-backend, engine, service, lifecycle, tests
     supabase/          browser client (publishable key only)
     auth.ts, store.ts, attachments.ts, books.ts, bible.ts, dates.ts, seed.ts, types.ts
-    ai.ts (Worker client), recorder.ts (chunked mic capture), live-notes.ts (session pipeline)
+    ai.ts (Worker client), recorder.ts (chunked mic capture), live-notes.ts (session pipeline),
+    faith-ai.ts (modes, suggestion HTML, grouping, export, answer→note)
   styles/              tokens.css, base.css, components.css, screens.css
   test/                vitest setup (fake-indexeddb, Node Blob)
 ```

@@ -1666,3 +1666,164 @@
   text-align: center;
   line-height: 1.5;
 }
+
+/* ---------- Phase 6: Faith AI, sermon note tabs, inline explain ---------- */
+.ai-modes {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 12px 0 4px;
+  scrollbar-width: none;
+}
+
+.ai-modes::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-modes .chip {
+  flex: none;
+}
+
+.ai-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-followups .chip {
+  height: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.msg-ai__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.msg-ai__error {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.msg-ai[data-status='error'] {
+  border-color: var(--line-strong, var(--line));
+}
+
+.citation[data-verified='false'] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.citation[data-verified='false'] .citation__ref > span:first-child {
+  color: var(--text-3);
+}
+
+.ai-composer__hint {
+  margin-top: 6px;
+  text-align: center;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 14px 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--gold);
+}
+
+.tab__count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.session-panel__title {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.session-panel__sub {
+  margin-top: 8px;
+  font-size: 0.98rem;
+}
+
+.session-list {
+  padding-left: 1.1em;
+  list-style: disc;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.session-transcript {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.suggestion__explain {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+}
+
+.suggestion__explain-p {
+  margin-top: 6px;
+}
+
+.sn-explain-error {
+  color: var(--danger, #e0776b);
+}
